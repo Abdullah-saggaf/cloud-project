@@ -1,11 +1,13 @@
 {% extends "base.html" %}
+{% from "_icons.html" import icon %}
 {% block title %}No access{% endblock %}
 {% block content %}
-<div class="narrow">
+<div class="notice">
+  {{ icon('lock') }}
   <h1>You do not have access to this page</h1>
   {% if current_user.is_authenticated %}
   <p>You are signed in as {{ current_user.email }}, a {{ "healthcare provider" if current_user.role == "provider" else "patient" }}. This page or record is not open to you.</p>
   {% endif %}
-  <p class="actions"><a class="button" href="/">Go to the home page</a></p>
+  <div class="actions"><a class="button" href="/">Go to the home page</a></div>
 </div>
 {% endblock %}

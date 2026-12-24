@@ -1,0 +1,4 @@
+{# An icon from static/icons.svg. It is decoration, so the text beside it must say everything. #}
+{% macro icon(name) %}<svg class="icon" aria-hidden="true" focusable="false"><use href="{{ url_for('static', filename='icons.svg') }}#{{ name }}"></use></svg>{% endmacro %}
+
+{% macro logo() %}<img class="logo" src="{{ url_for('static', filename='icon.svg') }}" alt="" width="34" height="34">{% endmacro %}

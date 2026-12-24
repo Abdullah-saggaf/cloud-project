@@ -1,13 +1,15 @@
 {% extends "base.html" %}
 {% from "_macros.html" import post_button with context %}
+{% from "_icons.html" import icon %}
 {% block title %}Delete your account{% endblock %}
 {% block content %}
-<div class="narrow">
+<div class="notice">
+  {{ icon('triangle-alert') }}
   <h1>Delete your account?</h1>
   <p>Your details, appointments, notes and prescriptions will be deleted for you and for your doctors. This can’t be undone.</p>
   <div class="actions">
-    {{ post_button(url_for('patient.delete_profile'), 'Delete account', 'danger') }}
-    <a href="{{ url_for('patient.profile') }}">Keep my account</a>
+    {{ post_button(url_for('patient.delete_profile'), 'Delete account', 'danger-solid') }}
+    <a class="button secondary" href="{{ url_for('patient.profile') }}">Keep my account</a>
   </div>
 </div>
 {% endblock %}

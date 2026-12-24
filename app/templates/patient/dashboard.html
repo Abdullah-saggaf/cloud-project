@@ -1,12 +1,54 @@
 {% extends "base.html" %}
-{% from "_macros.html" import appointment_list %}
+{% from "_macros.html" import appointment_list, avatar, prescription_list %}
+{% from "_icons.html" import icon %}
 {% block title %}Your appointments{% endblock %}
 {% block content %}
 <div class="page-head">
   <h1>Your appointments</h1>
-  <a class="button" href="{{ url_for('public.home') }}">Book an appointment</a>
+  {% if upcoming %}<a class="button" href="{{ url_for('public.home') }}">{{ icon('calendar-plus') }}Book an appointment</a>{% endif %}
 </div>
-{% if upcoming %}{{ appointment_list(upcoming, 'patient.appointment', 'provider') }}
-{% else %}<p>You have nothing booked. Find a doctor and pick a free time.</p>{% endif %}
-{% if earlier %}<h2>Earlier and cancelled</h2>{{ appointment_list(earlier, 'patient.appointment', 'provider') }}{% endif %}
+{% if upcoming %}
+{% set next = upcoming[0] %}
+<section class="next-visit" aria-labelledby="next-title">
+  <div>
+    <h2 id="next-title">Your next visit</h2>
+    <p class="next-time"><time datetime="{{ next.starts_at.isoformat() }}">{{ next.starts_at|day_name }}, {{ next.starts_at|time }}</time></p>
+    <p class="next-who">{{ avatar(next.provider) }}<span><strong>{{ next.provider.full_name }}</strong><span>{{ next.provider.specialty }} at {{ next.provider.clinic_name }}</span></span></p>
+  </div>
+  <a class="button" href="{{ url_for('patient.appointment', appointment_id=next.id) }}">Open appointment</a>
+</section>
+{% else %}
+<div class="empty">
+  {{ icon('calendar-plus') }}
+  <h2>You have nothing booked</h2>
+  <p>Find a doctor and pick a free time. You can change or cancel it later.</p>
+  <a class="button" href="{{ url_for('public.home') }}">Find a doctor</a>
+</div>
+{% endif %}
+{% set medicines = (earlier|selectattr('prescriptions')|selectattr('status', 'equalto', 'completed')|list)[:1] %}
+<div class="columns">
+  <div>
+    {% if upcoming|length > 1 %}<section class="panel"><h2>Coming up</h2>{{ appointment_list(upcoming[1:], 'patient.appointment', 'provider') }}</section>{% endif %}
+    {% if earlier %}<section class="panel"><h2>Earlier and cancelled</h2>{{ appointment_list(earlier, 'patient.appointment', 'provider') }}</section>{% endif %}
+  </div>
+  <aside>
+    {% if medicines %}
+    <section class="panel">
+      <h2>Last prescribed</h2>
+      <p class="muted">By {{ medicines[0].provider.full_name }}, {{ medicines[0].starts_at|date }}</p>
+      {{ prescription_list(medicines[0].prescriptions) }}
+    </section>
+    {% endif %}
+    <section class="panel">
+      <h2>Medical history</h2>
+      {% if current_user.patient.medical_history %}
+      <p class="prewrap">{{ current_user.patient.medical_history|truncate(240) }}</p>
+      <a href="{{ url_for('patient.profile') }}">Edit medical history</a>
+      {% else %}
+      <p>Add your conditions, allergies and regular medicines, so your doctor can read them before the visit.</p>
+      <a href="{{ url_for('patient.profile') }}">Add medical history</a>
+      {% endif %}
+    </section>
+  </aside>
+</div>
 {% endblock %}

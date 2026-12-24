@@ -1,28 +1,61 @@
+{% from "_icons.html" import icon, logo %}
+{% set signed_in = current_user.is_authenticated %}
+{% set my_name = current_user.profile.full_name if signed_in and current_user.profile else current_user.email %}
 <!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#12184d">
   <title>{% block title %}Book a clinic video consultation{% endblock %} | MediConnect</title>
+  <link rel="preload" href="{{ url_for('static', filename='fonts/hanken-grotesk-latin-wght-normal.woff2') }}" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
   <link rel="icon" href="{{ url_for('static', filename='icon.svg') }}" type="image/svg+xml">
+  <script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
+  {% block head %}{% endblock %}
 </head>
-<body>
+<body class="{{ 'app' if signed_in else 'site' }} {% block body_class %}{% endblock %}">
 <a class="skip" href="#content">Skip to content</a>
+{% macro sign_out() %}
+<form method="post" action="{{ url_for('auth.logout') }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <button class="sign-out">{{ icon('log-out') }}<span>Sign out</span></button>
+</form>
+{% endmacro %}
+{% if signed_in %}
+<header class="sidebar">
+  <a class="brand" href="{{ url_for(current_user.role ~ '.dashboard') }}">{{ logo() }}MediConnect</a>
+  <nav aria-label="Main">{% include "_nav.html" %}</nav>
+  <div class="account">
+    <span class="avatar tone-{{ current_user.profile|tone }}" aria-hidden="true">{{ my_name|initials }}</span>
+    <span class="account-name"><strong>{{ my_name }}</strong><span>{{ 'Healthcare provider' if current_user.role == 'provider' else 'Patient' }}</span></span>
+    {{ sign_out() }}
+  </div>
+</header>
+{% else %}
 <header class="site-header">
   <div class="wrap">
-    <a class="brand" href="/">MediConnect</a>
+    <a class="brand" href="/">{{ logo() }}MediConnect</a>
     <nav aria-label="Main">{% include "_nav.html" %}</nav>
   </div>
 </header>
-<main id="content" class="wrap">
-  {% for category, message in get_flashed_messages(with_categories=true) %}
-  <p class="flash {{ 'flash-error' if category == 'error' }}" role="status">{{ message }}</p>
-  {% endfor %}
-  {% block content %}{% endblock %}
-</main>
-<footer class="site-footer">
-  <div class="wrap">MediConnect is a student prototype. Every person and record in it is made up. In an emergency, call 999.</div>
-</footer>
+{% endif %}
+<div class="page">
+  <main id="content" tabindex="-1">
+    {% block banner %}{% endblock %}
+    <div class="wrap">
+      {% for category, message in get_flashed_messages(with_categories=true) %}
+      <p class="flash {{ 'flash-error' if category == 'error' }}" role="{{ 'alert' if category == 'error' else 'status' }}">{{ icon('circle-alert' if category == 'error' else 'circle-check') }}<span>{{ message }}</span></p>
+      {% endfor %}
+      {% block content %}{% endblock %}
+    </div>
+  </main>
+  <footer class="site-footer">
+    <div class="wrap">
+      <p><strong>In an emergency, call 999.</strong> MediConnect is not for urgent care.</p>
+      <p>MediConnect is a student prototype. Every person and record in it is made up.</p>
+    </div>
+  </footer>
+</div>
 </body>
 </html>

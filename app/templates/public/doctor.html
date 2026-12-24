@@ -1,15 +1,26 @@
 {% extends "base.html" %}
+{% from "_macros.html" import avatar, slot_link, back_link with context %}
+{% from "_icons.html" import icon %}
 {% block title %}{{ provider.full_name }}{% endblock %}
 {% block content %}
-<h1>{{ provider.full_name }}</h1>
-<p>{{ provider.specialty }} at {{ provider.clinic_name }}. This clinic is verified by MediConnect.</p>
-<h2>Next free times</h2>
-<div class="slots">
-  {% for slot in slots %}
-  <a class="slot" href="{{ url_for('patient.book', provider_id=provider.id, day=slot.date(), time=slot.isoformat()) }}"><span>{{ slot.strftime('%a') }} {{ slot.day }} {{ slot.strftime('%b') }}</span>{{ slot|time }}</a>
+{{ back_link(url_for('public.home') ~ '#doctors', 'All doctors') }}
+<header class="person-head">
+  {{ avatar(provider, 'avatar-large') }}
+  <div>
+    <h1>{{ provider.full_name }}</h1>
+    <p class="lede">{{ provider.specialty }} at {{ provider.clinic_name }}</p>
+    <p class="verified">{{ icon('shield-check') }}Clinic verified by MediConnect</p>
+  </div>
+</header>
+<section class="panel">
+  <div class="panel-head">
+    <h2>Next free times</h2>
+    <a class="button secondary" href="{{ url_for('patient.book', provider_id=provider.id) }}">Choose another day</a>
+  </div>
+  {% if slots %}
+  <div class="slots slots-wide">{% for slot in slots %}{{ slot_link(provider, slot) }}{% endfor %}</div>
   {% else %}
-  <p>No free times in the next two weeks.</p>
-  {% endfor %}
-</div>
-<div class="actions"><a class="button" href="{{ url_for('patient.book', provider_id=provider.id) }}">Choose another day</a></div>
+  <p class="muted">No free times in the next two weeks. Choose another day to look further ahead.</p>
+  {% endif %}
+</section>
 {% endblock %}

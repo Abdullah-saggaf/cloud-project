@@ -1,18 +1,21 @@
 {% extends "base.html" %}
 {% from "_macros.html" import post_button with context %}
+{% from "_icons.html" import icon %}
 {% block title %}Delete your account{% endblock %}
 {% block content %}
-<div class="narrow">
+<div class="notice">
   {% if blocked %}
+  {{ icon('lock') }}
   <h1>Your account can’t be deleted yet</h1>
   <p>You have booked or completed appointments. They are part of your patients’ health records, so they have to stay.</p>
-  <a class="button" href="{{ url_for('provider.dashboard') }}">Go to the schedule</a>
+  <div class="actions"><a class="button" href="{{ url_for('provider.dashboard') }}">Go to the schedule</a></div>
   {% else %}
+  {{ icon('triangle-alert') }}
   <h1>Delete your account?</h1>
   <p>Your clinic profile and cancelled appointments will be deleted. This can’t be undone.</p>
   <div class="actions">
-    {{ post_button(url_for('provider.delete_profile'), 'Delete account', 'danger') }}
-    <a href="{{ url_for('provider.profile') }}">Keep my account</a>
+    {{ post_button(url_for('provider.delete_profile'), 'Delete account', 'danger-solid') }}
+    <a class="button secondary" href="{{ url_for('provider.profile') }}">Keep my account</a>
   </div>
   {% endif %}
 </div>

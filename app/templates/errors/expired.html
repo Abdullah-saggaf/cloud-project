@@ -1,9 +1,11 @@
 {% extends "base.html" %}
+{% from "_icons.html" import icon %}
 {% block title %}This form has expired{% endblock %}
 {% block content %}
-<div class="narrow">
+<div class="notice">
+  {{ icon('clock') }}
   <h1>This form has expired</h1>
   <p>Go back, reload the page, and send the form again.</p>
-  <p><a class="button" href="/">Go to the home page</a></p>
+  <div class="actions"><a class="button" href="/">Go to the home page</a></div>
 </div>
 {% endblock %}

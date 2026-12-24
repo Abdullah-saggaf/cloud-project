@@ -1,18 +1,37 @@
 {% extends "base.html" %}
-{% from "_macros.html" import appointment_list %}
+{% from "_macros.html" import appointment_list, avatar, back_link %}
+{% from "_icons.html" import icon %}
 {% block title %}{{ patient.full_name }}{% endblock %}
 {% block content %}
-<div class="page-head">
-  <h1>{{ patient.full_name }}</h1>
-  <a class="button" href="{{ url_for('provider.book', patient_id=patient.id) }}">Book a follow-up</a>
+{{ back_link(url_for('provider.patients'), 'Patients') }}
+<header class="person-head">
+  {{ avatar(patient, 'avatar-large') }}
+  <div>
+    <h1>{{ patient.full_name }}</h1>
+    {% if patient.date_of_birth %}<p class="lede">{{ patient.date_of_birth|age }} years old</p>{% endif %}
+  </div>
+  <a class="button" href="{{ url_for('provider.book', patient_id=patient.id) }}">{{ icon('calendar-plus') }}Book a follow-up</a>
+</header>
+<div class="columns">
+  <div>
+    <section class="panel">
+      <h2>Medical history</h2>
+      <p class="prewrap">{{ patient.medical_history or 'The patient has not added any medical history.' }}</p>
+    </section>
+    <section class="panel">
+      <h2>Appointments with you</h2>
+      {{ appointment_list(appointments, 'provider.appointment') }}
+    </section>
+  </div>
+  <aside>
+    <section class="panel">
+      <h2>Contact</h2>
+      <dl>
+        <dt>Date of birth</dt><dd>{{ patient.date_of_birth.strftime('%d/%m/%Y') if patient.date_of_birth else 'Not given' }}</dd>
+        <dt>Phone</dt><dd>{{ patient.phone or 'Not given' }}</dd>
+        <dt>Email</dt><dd>{{ patient.user.email }}</dd>
+      </dl>
+    </section>
+  </aside>
 </div>
-<dl>
-  <dt>Date of birth</dt><dd>{{ patient.date_of_birth.strftime('%d/%m/%Y') if patient.date_of_birth else 'Not given' }}</dd>
-  <dt>Phone</dt><dd>{{ patient.phone or 'Not given' }}</dd>
-  <dt>Email</dt><dd>{{ patient.user.email }}</dd>
-</dl>
-<h2>Medical history</h2>
-<p class="prewrap">{{ patient.medical_history or 'The patient has not added any medical history.' }}</p>
-<h2>Appointments with you</h2>
-{{ appointment_list(appointments, 'provider.appointment') }}
 {% endblock %}

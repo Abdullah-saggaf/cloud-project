@@ -1,23 +1,31 @@
 {% extends "base.html" %}
+{% from "_macros.html" import avatar %}
+{% from "_icons.html" import icon %}
 {% block title %}Patients{% endblock %}
 {% block content %}
-<h1>Patients</h1>
+<div class="page-head">
+  <div><h1>Patients</h1><p class="lede">Everyone with a booked or completed appointment with you.</p></div>
+</div>
 {% if patients %}
-<div class="table-scroll">
+<div class="panel table-panel">
 <table>
   <thead><tr><th scope="col">Name</th><th scope="col">Date of birth</th><th scope="col">Phone</th></tr></thead>
   <tbody>
     {% for p in patients %}
     <tr>
-      <td><a href="{{ url_for('provider.patient', patient_id=p.id) }}">{{ p.full_name }}</a></td>
-      <td>{{ p.date_of_birth.strftime('%d/%m/%Y') if p.date_of_birth else 'Not given' }}</td>
-      <td>{{ p.phone or 'Not given' }}</td>
+      <td>{{ avatar(p) }}<a href="{{ url_for('provider.patient', patient_id=p.id) }}">{{ p.full_name }}</a></td>
+      <td data-label="Date of birth">{{ p.date_of_birth.strftime('%d/%m/%Y') if p.date_of_birth else 'Not given' }}</td>
+      <td data-label="Phone">{{ p.phone or 'Not given' }}</td>
     </tr>
     {% endfor %}
   </tbody>
 </table>
 </div>
 {% else %}
-<p>Patients appear here after they book an appointment with you.</p>
+<div class="empty">
+  {{ icon('users-round') }}
+  <h2>No patients yet</h2>
+  <p>Patients appear here after they book an appointment with you.</p>
+</div>
 {% endif %}
 {% endblock %}

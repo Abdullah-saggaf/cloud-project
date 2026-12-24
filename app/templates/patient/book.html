@@ -1,11 +1,13 @@
 {% extends "base.html" %}
-{% from "_macros.html" import slot_picker, field with context %}
+{% from "_macros.html" import slot_picker, field, avatar, back_link with context %}
 {% set heading = 'Change your appointment' if appointment else 'Book an appointment' %}
 {% block title %}{{ heading }}{% endblock %}
 {% block content %}
-<div class="narrow">
+<div class="booking">
+  {% if appointment %}{{ back_link(url_for('patient.appointment', appointment_id=appointment.id), 'Appointment') }}
+  {% else %}{{ back_link(url_for('public.doctor', provider_id=provider.id), provider.full_name) }}{% endif %}
   <h1>{{ heading }}</h1>
-  <p>{{ provider.full_name }}, {{ provider.specialty }} at {{ provider.clinic_name }}</p>
+  <p class="with-person">{{ avatar(provider) }}<span><strong>{{ provider.full_name }}</strong><span>{{ provider.specialty }} at {{ provider.clinic_name }}</span></span></p>
   {% call slot_picker(form, day, last_day) %}
   {{ field(form.reason) }}
   <div class="actions">

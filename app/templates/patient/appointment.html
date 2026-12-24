@@ -1,35 +1,48 @@
 {% extends "base.html" %}
-{% from "_macros.html" import date_block, status, post_button, prescription_list with context %}
+{% from "_macros.html" import avatar, back_link, status, post_button, prescription_list with context %}
+{% from "_icons.html" import icon %}
+{% set booked = appointment.status == 'booked' %}
 {% block title %}Appointment with {{ appointment.provider.full_name }}{% endblock %}
 {% block content %}
-<div class="slip slip-large">
-  {{ date_block(appointment.starts_at) }}
-  <div class="slip-body">
+{{ back_link(url_for('patient.dashboard'), 'Your appointments') }}
+<header class="person-head">
+  {{ avatar(appointment.provider, 'avatar-large') }}
+  <div>
     <h1>{{ appointment.provider.full_name }}</h1>
-    <p>{{ appointment.starts_at|date }}, {{ appointment.starts_at|time }}<br>
-      {{ appointment.provider.specialty }} at {{ appointment.provider.clinic_name }}</p>
+    <p class="lede">{{ appointment.provider.specialty }} at {{ appointment.provider.clinic_name }}</p>
   </div>
   {{ status(appointment.status) }}
-</div>
-{% if appointment.reason %}<h2>Reason for the visit</h2><p class="prewrap">{{ appointment.reason }}</p>{% endif %}
+</header>
 
-<div class="actions">
-  {% if appointment.status == 'booked' and appointment.meeting_url %}
-  <a class="button" href="{{ appointment.meeting_url }}" target="_blank" rel="noopener noreferrer">Join video call</a>
+<section class="visit-bar {{ 'visit-bar-closed' if not booked }}">
+  <p><time datetime="{{ appointment.starts_at.isoformat() }}"><strong>{{ appointment.starts_at|time }}</strong><span>{{ appointment.starts_at|date }}</span></time></p>
+  {% if booked and appointment.meeting_url %}
+  <a class="button" href="{{ appointment.meeting_url }}" target="_blank" rel="noopener noreferrer">{{ icon('video') }}Join video call</a>
   {% endif %}
-  {% if can_change %}
-  <a class="button secondary" href="{{ url_for('patient.edit_appointment', appointment_id=appointment.id) }}">Change appointment</a>
-  {{ post_button(url_for('patient.cancel_appointment', appointment_id=appointment.id), 'Cancel appointment', 'danger') }}
-  {% endif %}
-  {% if appointment.status == 'cancelled' %}
-  {{ post_button(url_for('patient.delete_appointment', appointment_id=appointment.id), 'Delete appointment', 'danger') }}
-  {% endif %}
-</div>
+</section>
+
+{% if appointment.reason %}<section class="panel"><h2>Reason for the visit</h2><p class="prewrap">{{ appointment.reason }}</p></section>{% endif %}
 
 {% if appointment.status == 'completed' %}
-<h2>Doctor’s note</h2>
-{% if appointment.note %}<p class="prewrap">{{ appointment.note.body }}</p>{% else %}<p>The doctor has not added a note.</p>{% endif %}
-<h2>Prescriptions</h2>
-{% if appointment.prescriptions %}{{ prescription_list(appointment.prescriptions) }}{% else %}<p>Nothing was prescribed.</p>{% endif %}
+<div class="columns">
+  <section class="panel">
+    <h2>Doctor’s note</h2>
+    {% if appointment.note %}<p class="prewrap">{{ appointment.note.body }}</p>{% else %}<p class="muted">The doctor has not added a note.</p>{% endif %}
+  </section>
+  <section class="panel">
+    <h2>Prescriptions</h2>
+    {% if appointment.prescriptions %}{{ prescription_list(appointment.prescriptions) }}{% else %}<p class="muted">Nothing was prescribed.</p>{% endif %}
+  </section>
+</div>
 {% endif %}
+
+<div class="actions">
+  {% if can_change %}
+  <a class="button secondary" href="{{ url_for('patient.edit_appointment', appointment_id=appointment.id) }}">Change appointment</a>
+  {{ post_button(url_for('patient.cancel_appointment', appointment_id=appointment.id), 'Cancel appointment', 'danger', confirm='Cancel this appointment? The time opens up for someone else.') }}
+  {% endif %}
+  {% if appointment.status == 'cancelled' %}
+  {{ post_button(url_for('patient.delete_appointment', appointment_id=appointment.id), 'Delete appointment', 'danger', confirm='Delete this appointment? This can’t be undone.') }}
+  {% endif %}
+</div>
 {% endblock %}

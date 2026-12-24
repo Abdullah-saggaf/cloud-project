@@ -1,22 +1,32 @@
 {% extends "base.html" %}
 {% from "_macros.html" import date_block, prescription_list %}
+{% from "_icons.html" import icon %}
 {% block title %}Health records{% endblock %}
 {% block content %}
-<h1>Health records</h1>
-<h2>Medical history</h2>
-<p class="prewrap">{{ profile.medical_history or 'You have not added any medical history.' }}</p>
-<p><a href="{{ url_for('patient.profile') }}">Edit medical history</a></p>
-<h2>Past visits</h2>
+<div class="page-head"><h1>Health records</h1></div>
+<section class="panel">
+  <div class="panel-head">
+    <h2>Medical history</h2>
+    <a href="{{ url_for('patient.profile') }}">Edit medical history</a>
+  </div>
+  <p class="prewrap">{{ profile.medical_history or 'You have not added any medical history.' }}</p>
+</section>
+<h2 class="section-title">Past visits</h2>
 {% for a in appointments %}
-<article class="visit">
+<article class="panel visit">
   {{ date_block(a.starts_at) }}
   <div>
     <h3><a href="{{ url_for('patient.appointment', appointment_id=a.id) }}">{{ a.provider.full_name }}, {{ a.starts_at.year }}</a></h3>
+    <p class="muted">{{ a.provider.specialty }} at {{ a.provider.clinic_name }}</p>
     <p class="prewrap">{{ a.note.body if a.note else 'The doctor has not added a note.' }}</p>
-    {% if a.prescriptions %}<h3>Prescribed</h3>{{ prescription_list(a.prescriptions) }}{% endif %}
+    {% if a.prescriptions %}<h4>Prescribed</h4>{{ prescription_list(a.prescriptions) }}{% endif %}
   </div>
 </article>
 {% else %}
-<p>Notes and prescriptions appear here after a doctor completes your appointment.</p>
+<div class="empty">
+  {{ icon('folder-heart') }}
+  <h3>No past visits yet</h3>
+  <p>Notes and prescriptions appear here after a doctor completes your appointment.</p>
+</div>
 {% endfor %}
 {% endblock %}

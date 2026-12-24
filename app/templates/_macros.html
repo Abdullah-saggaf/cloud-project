@@ -1,21 +1,30 @@
 {# Shared pieces of the portal pages #}
+{% from "_icons.html" import icon %}
 
 {% macro field(f) %}
 <div class="field">
   <label for="{{ f.id }}">{{ f.label.text }}</label>
   {% if f.description %}<span class="hint" id="{{ f.id }}-hint">{{ f.description }}</span>{% endif %}
   {% for error in f.errors %}<span class="error" id="{{ f.id }}-error">{{ error }}</span>{% endfor %}
-  {{ f(**{'aria-describedby': f.id ~ '-error' if f.errors else (f.id ~ '-hint' if f.description else none), 'aria-invalid': 'true' if f.errors else none}) }}
+  {% set extra = {} %}
+  {% if f.errors %}{% set extra = {'aria-describedby': f.id ~ '-error', 'aria-invalid': 'true'} %}
+  {% elif f.description %}{% set extra = {'aria-describedby': f.id ~ '-hint'} %}{% endif %}
+  {{ f(**extra) }}
 </div>
 {% endmacro %}
 
-{# A button that changes something, so it is a POST form with a CSRF token #}
-{% macro post_button(url, label, class='secondary') %}
-<form method="post" action="{{ url }}">
+{# A button that changes something, so it is a POST form with a CSRF token.
+   Pass `confirm` with a question to ask before it runs, and `about` to say which row it acts on. #}
+{% macro post_button(url, label, class='secondary', confirm=none, about=none) %}
+<form method="post" action="{{ url }}"{% if confirm %} data-confirm="{{ confirm }}"{% endif %}>
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-  <button class="{{ class }}">{{ label }}</button>
+  <button class="{{ class }}">{{ label }}{% if about %}<span class="sr-only"> {{ about }}</span>{% endif %}</button>
 </form>
 {% endmacro %}
+
+{% macro avatar(person, class='') %}<span class="avatar tone-{{ person|tone }} {{ class }}" aria-hidden="true">{{ person.full_name|initials }}</span>{% endmacro %}
+
+{% macro back_link(url, label) %}<a class="back" href="{{ url }}">{{ icon('arrow-left') }}{{ label }}</a>{% endmacro %}
 
 {% macro date_block(when) %}
 <time class="date-block" datetime="{{ when.isoformat() }}">
@@ -43,16 +52,64 @@
 </ul>
 {% endmacro %}
 
+{# One doctor's or patient's day, led by the time #}
+{% macro agenda(appointments, endpoint, person) %}
+{% for day, rows in appointments|by_day %}
+<section class="day">
+  <h3><time datetime="{{ day.isoformat() }}">{{ day|day_name }}</time></h3>
+  <ul>
+    {% for a in rows %}
+    <li>
+      <time datetime="{{ a.starts_at.isoformat() }}">{{ a.starts_at|time }}</time>
+      {{ avatar(a[person]) }}
+      <div>
+        <a href="{{ url_for(endpoint, appointment_id=a.id) }}">{{ a[person].full_name }}<span class="sr-only">, {{ a.starts_at|date }}</span></a>
+        <p>{{ a.reason|truncate(90) if a.reason else 'No reason given' }}</p>
+      </div>
+      {{ icon('chevron-right') }}
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endfor %}
+{% endmacro %}
+
+{# Link to one free time #}
+{% macro slot_link(doctor, slot) %}
+<a class="slot" href="{{ url_for('patient.book', provider_id=doctor.id, day=slot.date(), time=slot.isoformat()) }}"
+   aria-label="Book {{ doctor.full_name }}, {{ slot|date }}, {{ slot|time }}"><span>{{ slot|day_name }}</span>{{ slot|time }}</a>
+{% endmacro %}
+
 {# Day and time picker. Choosing a day reloads the page with that day's free times. #}
 {% macro slot_picker(form, day, last_day) %}
-<form method="get" class="day-picker">
-  <div class="field">
-    <label for="day">Day</label>
-    <input type="date" id="day" name="day" value="{{ day.isoformat() }}" max="{{ last_day.isoformat() }}">
+{% set week = week_of(day, last_day) %}
+<section class="panel" aria-labelledby="pick-day">
+  <div class="panel-head">
+    <h2 id="pick-day">Choose a day</h2>
+    <form method="get" class="day-picker">
+      <label for="day" class="sr-only">Go to a date</label>
+      <input type="date" id="day" name="day" value="{{ day.isoformat() }}" max="{{ last_day.isoformat() }}">
+      <button class="secondary">Show times</button>
+    </form>
   </div>
-  <button class="secondary">Show times</button>
-</form>
-<form method="post" action="{{ request.path }}?day={{ day.isoformat() }}">
+  <div class="week">
+    {% if week.previous %}<a class="week-move" href="{{ request.path }}?day={{ week.previous }}">{{ icon('chevron-left') }}<span class="sr-only">Previous week</span></a>
+    {% else %}<span class="week-move" aria-hidden="true">{{ icon('chevron-left') }}</span>{% endif %}
+    <ol>
+      {% for d in week.days %}
+      <li>
+        {% if d.open %}<a href="{{ request.path }}?day={{ d.date }}"{% if d.date == day %} aria-current="date"{% endif %}>
+        {% else %}<span class="closed">{% endif %}
+          <span>{{ d.date.strftime('%a') }}</span><strong>{{ d.date.day }}</strong><span>{{ d.date.strftime('%b') }}</span>
+        {% if d.open %}</a>{% else %}</span>{% endif %}
+      </li>
+      {% endfor %}
+    </ol>
+    {% if week.next %}<a class="week-move" href="{{ request.path }}?day={{ week.next }}">{{ icon('chevron-right') }}<span class="sr-only">Next week</span></a>
+    {% else %}<span class="week-move" aria-hidden="true">{{ icon('chevron-right') }}</span>{% endif %}
+  </div>
+</section>
+<form method="post" action="{{ request.path }}?day={{ day.isoformat() }}" class="panel">
   {{ form.csrf_token if form.csrf_token }}
   <fieldset>
     <legend>Free times on {{ day|date }}</legend>
@@ -61,7 +118,7 @@
       {% for option in form.starts_at %}
       <label class="time">{{ option(required=true) }}<span>{{ option.label.text }}</span></label>
       {% else %}
-      <p>No free times on this day. Clinics open Monday to Friday, and you can book up to {{ last_day|date }}. Pick another day above.</p>
+      <p class="muted">No free times on this day. Clinics open Monday to Friday, and you can book up to {{ last_day|date }}. Pick another day above.</p>
       {% endfor %}
     </div>
   </fieldset>
@@ -70,9 +127,9 @@
 {% endmacro %}
 
 {% macro prescription_list(prescriptions) %}
-<ul class="plain">
+<ul class="medicines">
   {% for p in prescriptions %}
-  <li><strong>{{ p.medicine }}</strong>, {{ p.dosage }}{% if p.instructions %}<br>{{ p.instructions }}{% endif %}</li>
+  <li>{{ icon('pill') }}<div><strong>{{ p.medicine }}</strong><span>{{ p.dosage }}</span>{% if p.instructions %}<p>{{ p.instructions }}</p>{% endif %}</div></li>
   {% endfor %}
 </ul>
 {% endmacro %}

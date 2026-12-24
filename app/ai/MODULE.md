@@ -44,6 +44,7 @@ flask --app app ai check
 It summarizes a made-up note and prints the model, the time taken and the answer. This is the "successful test invocation" screenshot for Q1(e)(ii). If it fails, it prints the cause.
 
 ## Oracle setup, checked against the documentation on 24 December 2026
+- **Osaka runs the model itself.** Oracle [lists `openai.gpt-oss-120b` there on demand](https://docs.oracle.com/en-us/iaas/Content/generative-ai/model-endpoint-regions.htm), so set the region to `ap-osaka-1` and use the model's name. No routing profile is needed, and the note stays in Japan.
 - **Singapore runs no models itself.** Create a [routing profile](https://docs.oracle.com/en-us/iaas/Content/generative-ai/cpu-only-regions.htm) there for `openai.gpt-oss-120b` with a target region such as Frankfurt, and use its OCID as `OCI_GENAI_MODEL`. The note is then processed in that target region, which matters for the PDPA discussion. A profile that lists regions but no model needs `<profile OCID>/<model name>`.
 - **Privacy:** Oracle says it [does not keep prompts or answers](https://docs.oracle.com/en-us/iaas/Content/generative-ai/data-handling.htm), and that OpenAI gpt-oss, Meta and Cohere models are not sent to an outside company. Google and xAI models are.
 - **Model choice:** Cohere models use a different request format and will not work here.

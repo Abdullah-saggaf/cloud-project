@@ -1,0 +1,19 @@
+Permissions for MediConnect on Oracle Cloud. No password or key is stored for these:
+Oracle recognises the container itself. Replace the two <...> values.
+
+1. Dynamic group. Name: mediconnect-containers. Matching rule:
+
+ALL {resource.type = 'computecontainerinstance', resource.compartment.id = '<compartment OCID>'}
+
+2. Policy in the mediconnect compartment. Name: mediconnect-app. Statements:
+
+Allow dynamic-group mediconnect-containers to read repos in compartment mediconnect
+Allow dynamic-group mediconnect-containers to use generative-ai-chat in compartment mediconnect
+Allow dynamic-group mediconnect-containers to manage objects in compartment mediconnect where all {target.bucket.name = 'mediconnect-files', any {request.permission = 'OBJECT_CREATE', request.permission = 'OBJECT_READ', request.permission = 'OBJECT_DELETE'}}
+
+What each line allows, and nothing more:
+- read repos: download the app's image
+- use generative-ai-chat: ask the AI for a summary
+- manage objects, narrowed: add, read and delete files in one bucket. Not list, overwrite or change the bucket
+
+If the dynamic group is not in the Default identity domain, write it as '<domain>'/'mediconnect-containers'.

@@ -15,7 +15,7 @@ FROM mediconnect.appointments ORDER BY id DESC;
 SELECT id, full_name, date_of_birth, phone, medical_history
 FROM mediconnect.patient_profiles ORDER BY id DESC;
 
-SELECT p.id, p.full_name, p.specialty, c.name AS clinic, p.verified
+SELECT p.id, p.full_name, p.specialty, p.languages, c.name AS clinic, p.verified
 FROM mediconnect.provider_profiles p
 LEFT JOIN mediconnect.clinics c ON c.id = p.clinic_id
 ORDER BY p.id DESC;

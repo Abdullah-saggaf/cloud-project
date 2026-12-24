@@ -65,3 +65,14 @@ It summarizes a made-up note and prints the model, the time taken and the answer
 python -m pytest tests/ai
 ```
 The Oracle and Azure tests run the real SDKs against a fake server on this computer. They check what is sent and how answers and failures are handled. **No live Oracle or Azure account has been tried yet.**
+
+## Symptom check for patients
+`assistant.py` suggests which kind of doctor to book. It never diagnoses.
+
+1. Fixed word lists in English and Malay look for signs of an emergency or of self-harm. These get the same advice every time, without asking the AI.
+2. Otherwise the AI gets the description and the person's age, and must pick one of the specialties that can be booked here. IC numbers, emails and phone numbers are removed first.
+3. If the AI fails, or answers anything else, simple keywords choose. The page says which of the two was used.
+
+Nothing the patient writes is stored or logged. Each person can ask 20 times in 24 hours, which limits the cost. With `AI_BACKEND=mock`, only the word lists and keywords are used.
+
+The help lines on the page were checked on 24 December 2026: [Befrienders KL](https://befrienders.org.my/?p=156) (24 hours) and [Talian HEAL 15555](https://findahelpline.com/organizations/talian-heal-15555-helpline) (8 am to midnight). The Health Ministry [plans to extend Talian HEAL](https://www.thestar.com.my/news/nation/2026/10/22/experts-good-call-to-run-helpline-round-the-clock) to 24 hours, so check again before showing this to real patients.

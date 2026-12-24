@@ -25,6 +25,8 @@ def load_settings():
         SESSION_COOKIE_HTTPONLY=True,
         SESSION_COOKIE_SAMESITE="Lax",
         SESSION_COOKIE_SECURE=production,
+        # A form's token lasts as long as the sign-in, so a long note or call does not expire.
+        WTF_CSRF_TIME_LIMIT=None,
         MAX_CONTENT_LENGTH=11 * 1024 * 1024,  # a 10 MB file and its form
         PRODUCTION=production,
     )

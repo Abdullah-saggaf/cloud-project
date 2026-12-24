@@ -87,3 +87,8 @@ def test_forms_need_a_csrf_token(app, client_for, appointment):
     client_for("aina").post(f"/patient/appointments/{appointment.id}/cancel")
     db.session.refresh(appointment)
     assert appointment.status == "booked"
+
+
+def test_forms_last_as_long_as_the_session(app):
+    """A long note or a long video call must not fail because the page is an hour old."""
+    assert app.config["WTF_CSRF_TIME_LIMIT"] is None

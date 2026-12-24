@@ -1,0 +1,92 @@
+# Made-up sentences that train the symptom check (AI_BACKEND=oracle_database).
+# None comes from a real patient. After a change, run: flask --app app ai train
+
+[Dermatology]
+Red itchy rash on my arms
+My skin is dry, flaky and itching
+Acne and pimples on my face will not clear
+A mole on my back has changed colour
+Hives and bumps after using a new soap
+Eczema patches behind my knees are getting worse
+Skin peeling between my toes
+Dark spots and scars on my cheeks
+Blisters on my hand that itch
+Itchy scalp with dandruff and hair falling out
+Warts on my fingers
+Fungal infection on my nails
+Kulit saya gatal dan kering
+Ruam merah di lengan
+Jerawat di muka tidak hilang
+Kulit kepala gatal dan rambut gugur
+
+[Cardiology]
+My heart is racing and fluttering
+Heart palpitations when I climb the stairs
+My blood pressure readings are high
+Follow-up for my heart rhythm problem
+High cholesterol and heart disease in my family
+Irregular heartbeat at night
+My ankles swell and I have a heart condition
+My pulse feels too fast when resting
+Skipped heart beats after coffee
+Blood pressure tablets are making me dizzy
+Checking my heart after a stent last year
+My smartwatch says my heart rate is irregular
+Jantung berdebar-debar
+Tekanan darah tinggi
+Degupan jantung laju bila naik tangga
+Kolesterol tinggi dan sejarah sakit jantung keluarga
+
+[Paediatrics]
+My baby has a fever and is not feeding well
+My toddler has a cough and runny nose
+My daughter is five and has a rash
+My son keeps getting ear infections
+My newborn cries all night
+My child is not gaining weight
+Vaccination for my infant
+My little boy wets the bed
+My baby has diarrhoea
+My kid has a sore throat and will not eat
+Nappy rash on my baby
+My child is late to start talking
+Anak saya demam
+Bayi saya batuk dan selsema
+Anak saya tidak mahu makan
+Ruam pada bayi saya
+
+[Psychiatry]
+I feel anxious and worry all the time
+I feel sad and hopeless and have lost interest in things
+Panic attacks when I go out
+I cannot sleep because of stress
+My mood goes up and down
+Too stressed at work to concentrate
+I feel depressed since losing my job
+Insomnia and racing thoughts at night
+I am afraid of being around people
+I keep checking the door again and again
+Nightmares after an accident
+I have no motivation and cry often
+Saya rasa risau dan cemas
+Saya murung dan tidak bersemangat
+Tekanan kerja sampai tidak boleh tidur
+Selalu panik bila keluar rumah
+
+[Family medicine]
+Fever and sore throat for three days
+Cough and runny nose
+Stomach ache and diarrhoea
+Headache in the afternoons
+Lower back pain after lifting
+Knee pain when I run
+I feel tired all the time
+Burning feeling when I pass urine
+Medical check-up and blood test
+Diabetes follow-up and medicine refill
+Heartburn after meals
+Asthma inhaler refill
+Demam dan sakit tekak
+Batuk dan selsema
+Sakit perut dan cirit-birit
+Sakit kepala dan sakit belakang

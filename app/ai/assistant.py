@@ -20,6 +20,7 @@ from ..extensions import db
 from ..models import AssistantUse
 from ..ui import age
 from .backends import get_backend
+from .in_database import MIN_CONFIDENCE
 from .service import remove_identifiers
 
 DAILY_LIMIT = 20  # questions for one person, which keeps the AI bill predictable
@@ -133,6 +134,12 @@ def ask_ai(text, specialties, years):
     backend = get_backend()
     if backend.model == "mock":
         return match_keywords(text, specialties)
+    if hasattr(backend, "suggest_specialty"):  # a classifier, not a language model
+        specialty, confidence = backend.suggest_specialty(description)
+        if confidence < MIN_CONFIDENCE or specialty not in specialties:
+            raise ValueError("The model is not sure enough")
+        reason = f"What you wrote is most like problems that {specialty} looks after."
+        return Suggestion("routine", specialty, reason, "ai")
     answer = backend.complete(INSTRUCTIONS.format(specialties=", ".join(specialties)), description)
 
     # Take only the JSON object, since some models wrap it in a code block.

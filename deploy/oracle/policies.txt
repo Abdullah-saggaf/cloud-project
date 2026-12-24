@@ -1,19 +1,26 @@
 Permissions for MediConnect on Oracle Cloud. No password or key is stored for these:
-Oracle recognises the container itself. Replace the two <...> values.
+Oracle recognises the server itself. Replace the <...> values.
 
-1. Dynamic group. Name: mediconnect-containers. Matching rule:
+1. Dynamic group. Matching rule for virtual machines (Always Free account). Name: mediconnect-servers
+
+ALL {instance.compartment.id = '<compartment OCID>'}
+
+2. Policy in the mediconnect compartment. Name: mediconnect-app. Statement:
+
+Allow dynamic-group mediconnect-servers to manage objects in compartment mediconnect where all {target.bucket.name = 'mediconnect-files', any {request.permission = 'OBJECT_CREATE', request.permission = 'OBJECT_READ', request.permission = 'OBJECT_DELETE'}}
+
+It lets the app add, read and delete files in one bucket. Not list, overwrite or change the bucket.
+
+Only with Generative AI (AI_BACKEND=oci), add these. The second is needed in regions such as Batam,
+which reach the model through a routing profile. Its exact wording has not been tried on a live account.
+
+Allow dynamic-group mediconnect-servers to use generative-ai-chat in compartment mediconnect
+Allow dynamic-group mediconnect-servers to read generative-ai-routing-profile in compartment mediconnect
+
+Only with container instances instead of virtual machines: use this matching rule, and add this statement
+so that they can download the app's image.
 
 ALL {resource.type = 'computecontainerinstance', resource.compartment.id = '<compartment OCID>'}
+Allow dynamic-group mediconnect-servers to read repos in compartment mediconnect
 
-2. Policy in the mediconnect compartment. Name: mediconnect-app. Statements:
-
-Allow dynamic-group mediconnect-containers to read repos in compartment mediconnect
-Allow dynamic-group mediconnect-containers to use generative-ai-chat in compartment mediconnect
-Allow dynamic-group mediconnect-containers to manage objects in compartment mediconnect where all {target.bucket.name = 'mediconnect-files', any {request.permission = 'OBJECT_CREATE', request.permission = 'OBJECT_READ', request.permission = 'OBJECT_DELETE'}}
-
-What each line allows, and nothing more:
-- read repos: download the app's image
-- use generative-ai-chat: ask the AI for a summary
-- manage objects, narrowed: add, read and delete files in one bucket. Not list, overwrite or change the bucket
-
-If the dynamic group is not in the Default identity domain, write it as '<domain>'/'mediconnect-containers'.
+If the dynamic group is not in the Default identity domain, write it as '<domain>'/'mediconnect-servers'.

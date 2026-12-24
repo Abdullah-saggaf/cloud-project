@@ -6,6 +6,8 @@ between Oracle and Azure is a change of settings, not code.
 """
 from flask import current_app
 
+from .in_database import InDatabaseBackend
+
 CONNECT_TIMEOUT = 5  # seconds
 READ_TIMEOUT = 20  # seconds; below gunicorn's 30-second limit for a request
 MAX_OUTPUT_TOKENS = 2000  # caps the cost of one summary; includes "thinking" tokens
@@ -116,7 +118,12 @@ class AzureOpenAIBackend:
         return response.output_text
 
 
-BACKENDS = {"mock": MockBackend, "oci": OciBackend, "azure_openai": AzureOpenAIBackend}
+BACKENDS = {
+    "mock": MockBackend,
+    "oci": OciBackend,
+    "oracle_database": InDatabaseBackend,
+    "azure_openai": AzureOpenAIBackend,
+}
 
 
 def check_settings(config):

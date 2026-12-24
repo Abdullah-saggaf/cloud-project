@@ -40,4 +40,7 @@ def engine_options(dsn):
         # Oracle Autonomous Database gives a long TLS connection string that
         # does not fit in a URL, so it is passed to the driver separately.
         options["connect_args"] = {"dsn": dsn}
+        # The free database allows 20 to 30 sessions in all. Two servers with two
+        # processes each stay within 16.
+        options.update(pool_size=2, max_overflow=2)
     return options

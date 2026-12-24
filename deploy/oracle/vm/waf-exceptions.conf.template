@@ -1,0 +1,13 @@
+# Long free text written by patients and doctors is not checked, because words such as
+# "select" or "drop" are normal in a clinical note. The app never builds SQL from text
+# and escapes everything it shows. All other input is still checked.
+SecAction "id:10001,phase:1,pass,nolog,\
+  ctl:ruleRemoveTargetByTag=OWASP_CRS;ARGS:body,\
+  ctl:ruleRemoveTargetByTag=OWASP_CRS;ARGS:reason,\
+  ctl:ruleRemoveTargetByTag=OWASP_CRS;ARGS:symptoms,\
+  ctl:ruleRemoveTargetByTag=OWASP_CRS;ARGS:medical_history,\
+  ctl:ruleRemoveTargetByTag=OWASP_CRS;ARGS:instructions,\
+  ctl:ruleRemoveTargetByTag=OWASP_CRS;ARGS:bio,\
+  ctl:ruleRemoveTargetByTag=OWASP_CRS;ARGS:about,\
+  ctl:ruleRemoveTargetByTag=OWASP_CRS;ARGS:password,\
+  ctl:ruleRemoveTargetByTag=OWASP_CRS;ARGS:confirm_password"

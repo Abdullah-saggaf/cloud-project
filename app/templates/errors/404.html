@@ -1,9 +1,11 @@
 {% extends "base.html" %}
+{% from "_icons.html" import icon %}
 {% block title %}Page not found{% endblock %}
 {% block content %}
-<div class="narrow">
+<div class="notice">
+  {{ icon('search') }}
   <h1>Page not found</h1>
   <p>Check the address, or go back to your appointments. A record you don’t have access to also shows this page.</p>
-  <p><a class="button" href="/">Go to the home page</a></p>
+  <div class="actions"><a class="button" href="/">Go to the home page</a></div>
 </div>
 {% endblock %}

@@ -53,6 +53,9 @@ app/provider/       provider pages
 app/auth/           sign-in and roles (see its MODULE.md)
 app/ai/             note summarizer (see its MODULE.md)
 app/seed.py         database commands and sample data
+app/ui.py           small formatting helpers for the templates
+app/templates/      page layouts. _macros.html holds the shared pieces, such as fields and lists
+app/static/         style.css (colours and sizes are named at the top), icons, fonts, js/app.js
 ```
 
 One request, such as a patient opening an appointment:

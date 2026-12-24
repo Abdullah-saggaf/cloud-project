@@ -1,38 +1,94 @@
 {% extends "base.html" %}
-{% block content %}
-<section class="intro">
-  <h1>Pick a free time and see a doctor by video</h1>
-  <form method="get" class="search" role="search">
-    <div class="field">
-      <label for="q">Doctor, clinic or specialty</label>
-      <input id="q" name="q" type="search" value="{{ search }}">
+{% from "_macros.html" import avatar, slot_link with context %}
+{% from "_icons.html" import icon %}
+{% block body_class %}home{% endblock %}
+{% set filtered = search or specialty %}
+{% block banner %}
+<section class="hero">
+  <div class="wrap">
+    <div class="hero-text">
+      <h1>Pick a free time and see a doctor by video</h1>
+      <p>Choose from verified clinics across Malaysia. Your notes and prescriptions are saved here after each visit.</p>
+      <form method="get" action="{{ url_for('public.home') }}#doctors" class="search" role="search">
+        <div class="field">
+          <label for="q">Doctor, clinic or specialty</label>
+          <input id="q" name="q" type="search" value="{{ search }}" placeholder="Try “skin” or “Kuantan”">
+        </div>
+        <div class="field">
+          <label for="specialty">Specialty</label>
+          <select id="specialty" name="specialty">
+            <option value="">All specialties</option>
+            {% for name in specialties %}<option {{ 'selected' if name == specialty }}>{{ name }}</option>{% endfor %}
+          </select>
+        </div>
+        <button>{{ icon('search') }}Search</button>
+      </form>
     </div>
-    <div class="field">
-      <label for="specialty">Specialty</label>
-      <select id="specialty" name="specialty">
-        <option value="">All specialties</option>
-        {% for name in specialties %}<option {{ 'selected' if name == specialty }}>{{ name }}</option>{% endfor %}
-      </select>
-    </div>
-    <button>Search</button>
-  </form>
+    {% set first = soonest(clinics, free) %}
+    {% if first and not filtered %}
+    <aside class="soonest" aria-labelledby="soonest-title">
+      <h2 id="soonest-title">Earliest free times</h2>
+      <ul>
+        {% for slot, doctor in first %}
+        <li>
+          {{ avatar(doctor) }}
+          <a href="{{ url_for('patient.book', provider_id=doctor.id, day=slot.date(), time=slot.isoformat()) }}">
+            <strong>{{ slot|day_name }}, {{ slot|time }}</strong>
+            <span>{{ doctor.full_name }}, {{ doctor.specialty }}</span>
+          </a>
+          {{ icon('chevron-right') }}
+        </li>
+        {% endfor %}
+      </ul>
+    </aside>
+    {% endif %}
+  </div>
 </section>
-
+{% endblock %}
+{% block content %}
+<div id="doctors" class="directory">
+{% if clinics %}
+<div class="page-head">
+  <h2>{{ 'Doctors who match your search' if filtered else 'Doctors and clinics' }}</h2>
+  {% if filtered %}<a href="{{ url_for('public.home') }}#doctors">See every doctor</a>{% endif %}
+</div>
+{% endif %}
 {% for clinic, doctors in clinics %}
 <section class="clinic">
-  <h2><a href="{{ url_for('public.clinic', clinic_id=clinic.id) }}">{{ clinic.name }}</a></h2>
+  <header>
+    <h3><a href="{{ url_for('public.clinic', clinic_id=clinic.id) }}">{{ clinic.name }}</a></h3>
+    <p>{{ icon('shield-check') }}Verified clinic</p>
+  </header>
   {% include "public/_doctors.html" %}
 </section>
 {% else %}
-<h2>No doctors match that search</h2>
-<p>Try a shorter word, or <a href="{{ url_for('public.home') }}">see every doctor</a>.</p>
+<div class="empty">
+  {{ icon('search') }}
+  <h2>No doctors match that search</h2>
+  <p>Try a shorter word, or a different specialty.</p>
+  <a class="button secondary" href="{{ url_for('public.home') }}">See every doctor</a>
+</div>
 {% endfor %}
+</div>
+
+{% if not current_user.is_authenticated %}
+<section class="visit-steps" aria-labelledby="steps-title">
+  <h2 id="steps-title">How a video visit works</h2>
+  <ol>
+    <li><h3>Book a free time</h3><p>Tell the doctor why you’re coming, so they can prepare.</p></li>
+    <li><h3>Join by video</h3><p>Open your appointment and join from your phone or computer.</p></li>
+    <li><h3>Read what was decided</h3><p>The doctor’s note and your prescriptions appear in your health records.</p></li>
+  </ol>
+</section>
 
 <section class="for-doctors">
-  <h2>Work at a clinic?</h2>
-  <p>Register to run your schedule, patient notes and prescriptions here. Patients can find you once your clinic is verified.</p>
-  {% if not current_user.is_authenticated and config.AUTH_MODE != 'oidc' %}
-  <a class="button secondary" href="{{ url_for('auth.register', role='provider') }}">Register as a provider</a>
+  <div>
+    <h2>Work at a clinic?</h2>
+    <p>Run your schedule, patient notes and prescriptions in one place. Patients can find you once your clinic is verified.</p>
+  </div>
+  {% if config.AUTH_MODE != 'oidc' %}
+  <a class="button" href="{{ url_for('auth.register', role='provider') }}">Register as a provider</a>
   {% endif %}
 </section>
+{% endif %}
 {% endblock %}

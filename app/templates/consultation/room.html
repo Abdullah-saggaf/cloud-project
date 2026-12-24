@@ -1,23 +1,25 @@
 {% extends "base.html" %}
-{% from "_macros.html" import field %}
+{% from "_macros.html" import back_link, field %}
+{% from "_icons.html" import icon %}
 {% block title %}Video room{% endblock %}
 {% block content %}
+{{ back_link(back, 'Appointment') }}
 <div class="call" data-call data-state="idle" data-role="{{ current_user.role }}" data-other="{{ other.full_name }}"
      data-signals-url="{{ url_for('consultation.read_signals', appointment_id=appointment.id) }}" data-ice-servers="{{ ice_servers|tojson|forceescape }}">
   <div data-csrf="{{ csrf_token() }}" hidden></div>
   <h1>Consultation with {{ other.full_name }}</h1>
-  <p class="lede">{{ appointment.starts_at|date }}, {{ appointment.starts_at|time }}. <a href="{{ back }}">Back to the appointment</a></p>
+  <p class="lede">{{ appointment.starts_at|date }}, {{ appointment.starts_at|time }}</p>
   <div class="call-stage">
     <video data-remote-video autoplay playsinline aria-label="{{ other.full_name }}"></video>
     <video class="call-self" data-self-video autoplay playsinline muted aria-label="Your own picture"></video>
     <p class="call-status" data-status role="status">Join when you are ready. Only you and {{ other.full_name }} can enter this room.</p>
   </div>
   <div class="call-controls">
-    <button data-join>Join call</button>
-    <button class="secondary" data-mic hidden aria-pressed="false" data-on-label="Mute" data-off-label="Unmute">Mute</button>
-    <button class="secondary" data-camera hidden aria-pressed="false" data-on-label="Turn camera off" data-off-label="Turn camera on">Turn camera off</button>
-    <button class="secondary" data-screen hidden aria-pressed="false" data-on-label="Share screen" data-off-label="Stop sharing">Share screen</button>
-    <button class="danger" data-leave hidden>Leave call</button>
+    <button data-join>{{ icon('video') }}Join call</button>
+    <button class="secondary" data-mic hidden aria-pressed="false" data-on-label="Mute" data-off-label="Unmute">{{ icon('mic') }}<span>Mute</span></button>
+    <button class="secondary" data-camera hidden aria-pressed="false" data-on-label="Turn camera off" data-off-label="Turn camera on">{{ icon('video') }}<span>Turn camera off</span></button>
+    <button class="secondary" data-screen hidden aria-pressed="false" data-on-label="Share screen" data-off-label="Stop sharing">{{ icon('monitor-up') }}<span>Share screen</span></button>
+    <button class="danger" data-leave hidden>{{ icon('phone-off') }}Leave call</button>
   </div>
   <noscript><p class="flash flash-error">Video calls need JavaScript. Turn it on in your browser, then reload this page.</p></noscript>
 </div>

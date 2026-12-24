@@ -3,14 +3,18 @@
 {% block title %}My details{% endblock %}
 {% block content %}
 <div class="narrow">
-  <h1>My details</h1>
-  <form method="post">
+  <div class="page-head"><h1>My details</h1></div>
+  <form method="post" class="panel">
     {{ form.csrf_token if form.csrf_token }}
-    {{ field(form.full_name) }}{{ field(form.date_of_birth) }}{{ field(form.phone) }}{{ field(form.medical_history) }}
+    {{ field(form.full_name) }}
+    <div class="field-row">{{ field(form.date_of_birth) }}{{ field(form.phone) }}</div>
+    {{ field(form.medical_history) }}
     <button>Save changes</button>
   </form>
-  <h2>Delete your account</h2>
-  <p>This removes your details, appointments, notes and prescriptions.</p>
-  <a class="button secondary" href="{{ url_for('patient.delete_profile') }}">Delete account</a>
+  <section class="leave">
+    <h2>Delete your account</h2>
+    <p>This removes your details, appointments, notes and prescriptions.</p>
+    <a class="button danger" href="{{ url_for('patient.delete_profile') }}">Delete account</a>
+  </section>
 </div>
 {% endblock %}

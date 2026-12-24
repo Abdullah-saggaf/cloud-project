@@ -1,11 +1,16 @@
 {% extends "base.html" %}
 {% from "_macros.html" import field %}
-{% block title %}Your profile{% endblock %}
+{% from "_icons.html" import icon %}
+{% block title %}My profile{% endblock %}
 {% block content %}
 <div class="narrow">
-  <h1>Your profile</h1>
-  <p>{% if profile.verified %}Your clinic is verified. Patients can find and book you.{% else %}Your clinic is not verified yet, so patients can’t find you.{% endif %}</p>
-  <form method="post">
+  <div class="page-head"><h1>My profile</h1></div>
+  {% if profile.verified %}
+  <p class="flash">{{ icon('shield-check') }}<span>Your clinic is verified. Patients can find and book you.</span></p>
+  {% else %}
+  <p class="flash flash-wait">{{ icon('clock') }}<span>Your clinic is not verified yet, so patients can’t find you.</span></p>
+  {% endif %}
+  <form method="post" class="panel">
     {{ form.csrf_token if form.csrf_token }}
     {{ field(form.full_name) }}{{ field(form.specialty) }}
     <div class="field">
@@ -18,8 +23,10 @@
     {{ field(form.languages) }}{{ field(form.bio) }}
     <button>Save changes</button>
   </form>
-  <h2>Delete your account</h2>
-  <p>You can do this only when you have no booked or completed appointments.</p>
-  <a class="button secondary" href="{{ url_for('provider.delete_profile') }}">Delete account</a>
+  <section class="leave">
+    <h2>Delete your account</h2>
+    <p>You can do this only when you have no booked or completed appointments.</p>
+    <a class="button danger" href="{{ url_for('provider.delete_profile') }}">Delete account</a>
+  </section>
 </div>
 {% endblock %}

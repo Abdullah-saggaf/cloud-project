@@ -18,6 +18,7 @@ from sqlalchemy import func, select
 from ..clock import now
 from ..extensions import db
 from ..models import AssistantUse
+from ..ui import age
 from .backends import get_backend
 from .service import remove_identifiers
 
@@ -99,16 +100,17 @@ def suggest_for(user, text, specialties):
             "You have reached today's limit for the symptom check. "
             "You can still search for a doctor and book."
         )
+    born = user.patient.date_of_birth
     user.assistant_uses.append(AssistantUse())
     db.session.commit()
-    return suggest(text, specialties, age=age_of(user.patient))
+    return suggest(text, specialties, years=age(born) if born else None)
 
 
-def suggest(text, specialties, age=None):
+def suggest(text, specialties, years=None):
     if urgent := check_warning_signs(text):
         return urgent
     try:
-        return ask_ai(text, specialties, age)
+        return ask_ai(text, specialties, years)
     except Exception as error:  # each SDK has its own error types
         # Log the kind of error only: its message could repeat what the patient wrote.
         current_app.logger.warning("Symptom check used keywords: %s", type(error).__name__)
@@ -124,10 +126,10 @@ def check_warning_signs(text):
     return None
 
 
-def ask_ai(text, specialties, age):
+def ask_ai(text, specialties, years):
     description = remove_identifiers(text)
-    if age is not None:
-        description = f"Age of the account holder: {age}\n{description}"
+    if years is not None:
+        description = f"Age of the account holder: {years}\n{description}"
     backend = get_backend()
     if backend.model == "mock":
         return match_keywords(text, specialties)
@@ -153,10 +155,3 @@ def match_keywords(text, specialties):
     return Suggestion(
         "routine", general, "A family doctor can examine you and refer you if needed.", "keywords"
     )
-
-
-def age_of(patient):
-    if not patient.date_of_birth:
-        return None
-    today, born = now().date(), patient.date_of_birth
-    return today.year - born.year - ((today.month, today.day) < (born.month, born.day))

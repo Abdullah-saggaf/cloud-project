@@ -1,20 +1,20 @@
 {# A patient's files. Needs `patient`, a patient profile the viewer is allowed to see. #}
+{% from "_macros.html" import post_button with context %}
+{% from "_icons.html" import icon %}
 <section class="panel" aria-labelledby="files-title">
   <h2 id="files-title">Files</h2>
   {% if patient.files %}
   <ul class="files">
     {% for file in patient.files %}
     <li>
+      {{ icon('file-text') }}
       <div>
         <a href="{{ url_for('files.download', file_id=file.id) }}"{% if file.content_type.startswith('image/') %} target="_blank" rel="noopener"{% endif %}>{{ file.title }}</a>
         <p class="muted">{{ 'PDF' if file.content_type == 'application/pdf' else 'Image' }}, {{ file.size|filesizeformat }}. Added {{ file.created_at|date }}
           {%- if file.uploaded_by %} by {{ 'you' if file.uploaded_by_id == current_user.id else file.uploaded_by.profile.full_name }}{% endif %}.</p>
       </div>
       {% if file.uploaded_by_id == current_user.id %}
-      <form method="post" action="{{ url_for('files.delete', file_id=file.id) }}">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <button class="link">Delete<span class="sr-only"> {{ file.title }}</span></button>
-      </form>
+      {{ post_button(url_for('files.delete', file_id=file.id), 'Delete', 'link', confirm='Delete this file? This can’t be undone.', about=file.title) }}
       {% endif %}
     </li>
     {% endfor %}
@@ -29,6 +29,7 @@
       <input id="file-title" name="title" maxlength="120" placeholder="Blood test, March">
     </div>
     <label class="upload">
+      {{ icon('upload') }}
       <span>Choose a file</span>
       <span class="hint">PDF, JPEG or PNG, up to 10 MB</span>
       <input type="file" name="file" accept=".pdf,.jpg,.jpeg,.png" required>

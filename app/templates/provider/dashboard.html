@@ -1,14 +1,36 @@
 {% extends "base.html" %}
-{% from "_macros.html" import appointment_list %}
+{% from "_macros.html" import appointment_list, agenda %}
+{% from "_icons.html" import icon %}
 {% block title %}Schedule{% endblock %}
 {% block content %}
-<h1>Schedule</h1>
+{% set today = upcoming|selectattr('starts_at', 'lt', clinic_now().replace(hour=23, minute=59))|list|length %}
+<div class="page-head">
+  <div>
+    <h1>Schedule</h1>
+    <p class="lede">{{ clinic_now()|date }}. {{ 'No visits today' if not today else '1 visit today' if today == 1 else today ~ ' visits today' }}{% if overdue %}, {{ overdue|length }} waiting to be completed{% endif %}.</p>
+  </div>
+</div>
 {% if not current_user.provider.verified %}
-<p class="flash">Your clinic is not verified yet, so patients can’t find you. Fill in your <a href="{{ url_for('provider.profile') }}">clinic profile</a> while you wait.</p>
+<p class="flash flash-wait">{{ icon('clock') }}<span>Your clinic is not verified yet, so patients can’t find you. Fill in your <a href="{{ url_for('provider.profile') }}">clinic profile</a> while you wait.</span></p>
 {% endif %}
-{% if overdue %}<h2>Waiting to be completed</h2>{{ appointment_list(overdue, 'provider.appointment', 'patient') }}{% endif %}
-<h2>Upcoming</h2>
-{% if upcoming %}{{ appointment_list(upcoming, 'provider.appointment', 'patient') }}
-{% else %}<p>No upcoming appointments. New bookings appear here.</p>{% endif %}
-{% if closed %}<h2>Completed and cancelled</h2>{{ appointment_list(closed, 'provider.appointment', 'patient') }}{% endif %}
+{% if overdue %}
+<section class="panel panel-wait">
+  <h2>Waiting to be completed</h2>
+  <p class="muted">These visits have passed. Add the note, then mark each one completed so the patient can read it.</p>
+  {{ appointment_list(overdue, 'provider.appointment', 'patient') }}
+</section>
+{% endif %}
+{% if upcoming %}
+<section class="panel">
+  <h2>Upcoming</h2>
+  {{ agenda(upcoming, 'provider.appointment', 'patient') }}
+</section>
+{% else %}
+<div class="empty">
+  {{ icon('calendar') }}
+  <h2>No upcoming appointments</h2>
+  <p>New bookings appear here.</p>
+</div>
+{% endif %}
+{% if closed %}<section class="panel"><h2>Completed and cancelled</h2>{{ appointment_list(closed, 'provider.appointment', 'patient') }}</section>{% endif %}
 {% endblock %}

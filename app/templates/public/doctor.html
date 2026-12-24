@@ -1,17 +1,33 @@
 {% extends "base.html" %}
+{% from "_macros.html" import avatar, slot_link, back_link with context %}
+{% from "_icons.html" import icon %}
 {% block title %}{{ provider.full_name }}{% endblock %}
 {% block content %}
-<h1>{{ provider.full_name }}</h1>
-<p>{{ provider.specialty }} at <a href="{{ url_for('public.clinic', clinic_id=provider.clinic_id) }}">{{ provider.clinic_name }}</a>. Verified by MediConnect.</p>
-{% if provider.bio %}<p class="prewrap">{{ provider.bio }}</p>{% endif %}
-{% if provider.languages %}<p>Speaks {{ provider.languages }}</p>{% endif %}
-<h2>Next free times</h2>
-<div class="slots">
-  {% for slot in slots %}
-  <a class="slot" href="{{ url_for('patient.book', provider_id=provider.id, day=slot.date(), time=slot.isoformat()) }}"><span>{{ slot.strftime('%a') }} {{ slot.day }} {{ slot.strftime('%b') }}</span>{{ slot|time }}</a>
+{{ back_link(url_for('public.home') ~ '#doctors', 'All doctors') }}
+<header class="person-head">
+  {{ avatar(provider, 'avatar-large') }}
+  <div>
+    <h1>{{ provider.full_name }}</h1>
+    <p class="lede">{{ provider.specialty }} at <a href="{{ url_for('public.clinic', clinic_id=provider.clinic_id) }}">{{ provider.clinic_name }}</a></p>
+    <p class="verified">{{ icon('shield-check') }}Clinic verified by MediConnect</p>
+  </div>
+</header>
+{% if provider.bio or provider.languages %}
+<section class="panel">
+  <h2>About</h2>
+  {% if provider.bio %}<p class="prewrap">{{ provider.bio }}</p>{% endif %}
+  {% if provider.languages %}<p>Speaks {{ provider.languages }}</p>{% endif %}
+</section>
+{% endif %}
+<section class="panel">
+  <div class="panel-head">
+    <h2>Next free times</h2>
+    <a class="button secondary" href="{{ url_for('patient.book', provider_id=provider.id) }}">Choose another day</a>
+  </div>
+  {% if slots %}
+  <div class="slots slots-wide">{% for slot in slots %}{{ slot_link(provider, slot) }}{% endfor %}</div>
   {% else %}
-  <p>No free times in the next two weeks.</p>
-  {% endfor %}
-</div>
-<div class="actions"><a class="button" href="{{ url_for('patient.book', provider_id=provider.id) }}">Choose another day</a></div>
+  <p class="muted">No free times in the next two weeks. Choose another day to look further ahead.</p>
+  {% endif %}
+</section>
 {% endblock %}

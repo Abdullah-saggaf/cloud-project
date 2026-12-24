@@ -62,7 +62,7 @@ def test_ai_answer_is_used(ask):
     result, fake = ask(
         "itchy patches on both elbows",
         {"urgency": "routine", "specialty": "Dermatology", "reason": "Skin problems."},
-        age=34,
+        years=34,
     )
     assert (result.level, result.specialty, result.source) == ("routine", "Dermatology", "ai")
     assert "34" in fake.seen[0][1]

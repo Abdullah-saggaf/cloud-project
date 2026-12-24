@@ -247,7 +247,7 @@
 
   function showSwitch(button, on) {
     button.setAttribute("aria-pressed", String(!on));
-    button.textContent = on ? button.dataset.onLabel : button.dataset.offLabel;
+    button.querySelector("span").textContent = on ? button.dataset.onLabel : button.dataset.offLabel;
   }
 
   function toggle(button, tracks) {

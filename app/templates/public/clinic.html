@@ -1,7 +1,11 @@
 {% extends "base.html" %}
+{% from "_macros.html" import back_link %}
+{% from "_icons.html" import icon %}
 {% block title %}{{ clinic.name }}{% endblock %}
 {% block content %}
-<h1>{{ clinic.name }}</h1>
+{{ back_link(url_for('public.home') ~ '#doctors', 'All clinics') }}
+<div class="page-head"><h1>{{ clinic.name }}</h1></div>
+<p class="verified">{{ icon('shield-check') }}Clinic verified by MediConnect</p>
 {% if clinic.about %}<p class="lede prewrap">{{ clinic.about }}</p>{% endif %}
 {% if clinic.address or clinic.phone %}
 <dl>
@@ -11,6 +15,6 @@
 {% endif %}
 <section class="panel">
   <h2>Doctors</h2>
-  {% include "public/_doctors.html" %}
+  {% with heading = 'h3' %}{% include "public/_doctors.html" %}{% endwith %}
 </section>
 {% endblock %}

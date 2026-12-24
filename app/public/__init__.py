@@ -37,6 +37,7 @@ def home():
             or_(
                 ProviderProfile.full_name.icontains(search, autoescape=True),
                 Clinic.name.icontains(search, autoescape=True),
+                Clinic.address.icontains(search, autoescape=True),
                 ProviderProfile.specialty.icontains(search, autoescape=True),
             )
         )

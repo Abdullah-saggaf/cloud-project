@@ -9,6 +9,7 @@ from .auth import init_auth
 from .clock import format_date, format_time
 from .config import load_settings
 from .extensions import csrf, db
+from .ui import init_ui
 
 
 def create_app(config=None):
@@ -29,6 +30,7 @@ def create_app(config=None):
     csrf.init_app(app)
 
     app.jinja_env.filters.update(date=format_date, time=format_time)
+    init_ui(app)
 
     init_auth(app)
     init_ai(app)

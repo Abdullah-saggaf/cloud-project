@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% from "_macros.html" import date_block, status, post_button, field with context %}
+{% set open = appointment.status != 'cancelled' %}
+{% block title %}Appointment with {{ appointment.patient.full_name }}{% endblock %}
+{% block content %}
+<div class="slip slip-large">
+  {{ date_block(appointment.starts_at) }}
+  <div class="slip-body">
+    <h1>{{ appointment.patient.full_name }}</h1>
+    <p>{{ appointment.starts_at|date }}, {{ appointment.starts_at|time }}
+      {%- if open %}<br><a href="{{ url_for('provider.patient', patient_id=appointment.patient_id) }}">Open patient record</a>{% endif %}</p>
+  </div>
+  {{ status(appointment.status) }}
+</div>
+{% if appointment.reason %}<h2>Reason for the visit</h2><p class="prewrap">{{ appointment.reason }}</p>{% endif %}
+
+<div class="actions">
+  {% if appointment.status == 'booked' %}
+  {% if appointment.meeting_url %}<a class="button" href="{{ appointment.meeting_url }}" target="_blank" rel="noopener noreferrer">Start video call</a>{% endif %}
+  {{ post_button(url_for('provider.complete_appointment', appointment_id=appointment.id), 'Mark completed') }}
+  <a class="button secondary" href="{{ url_for('provider.edit_appointment', appointment_id=appointment.id) }}">Change appointment</a>
+  {% if not note and not appointment.prescriptions %}
+  {{ post_button(url_for('provider.cancel_appointment', appointment_id=appointment.id), 'Cancel appointment', 'danger') }}
+  {% endif %}
+  {% elif appointment.status == 'cancelled' %}
+  {{ post_button(url_for('provider.delete_appointment', appointment_id=appointment.id), 'Delete appointment', 'danger') }}
+  {% endif %}
+</div>
+
+{% if open %}
+<div class="columns">
+  <section>
+    <h2>Clinical note</h2>
+    <form method="post" action="{{ url_for('provider.save_note', appointment_id=appointment.id) }}">
+      {{ note_form.csrf_token if note_form.csrf_token }}
+      {{ field(note_form.body) }}
+      <button>Save note</button>
+    </form>
+    {% if note %}
+    <p class="muted note-saved">Last changed {{ note.updated_at|date }}, {{ note.updated_at|time }}. The patient can read this note once the appointment is completed.</p>
+    {{ post_button(url_for('provider.delete_note', appointment_id=appointment.id), 'Delete note', 'link') }}
+    <div class="ai-panel">
+    {# The AI module owns this panel #}
+    {% include "ai/_summary.html" %}
+    </div>
+    {% endif %}
+  </section>
+
+  <section>
+    <h2>Prescriptions</h2>
+    <ul class="plain">
+      {% for p in appointment.prescriptions %}
+      <li>
+        <strong>{{ p.medicine }}</strong>, {{ p.dosage }}{% if p.instructions %}<br>{{ p.instructions }}{% endif %}
+        <div class="row-actions">
+          <a href="{{ url_for('provider.edit_prescription', prescription_id=p.id) }}">Edit<span class="sr-only"> {{ p.medicine }}</span></a>
+          {{ post_button(url_for('provider.delete_prescription', prescription_id=p.id), 'Delete', 'link') }}
+        </div>
+      </li>
+      {% endfor %}
+    </ul>
+    <h3>Add a prescription</h3>
+    <form method="post" action="{{ url_for('provider.add_prescription', appointment_id=appointment.id) }}">
+      {{ prescription_form.csrf_token if prescription_form.csrf_token }}
+      {{ field(prescription_form.medicine) }}{{ field(prescription_form.dosage) }}{{ field(prescription_form.instructions) }}
+      <button>Add prescription</button>
+    </form>
+  </section>
+</div>
+{% endif %}
+{% endblock %}

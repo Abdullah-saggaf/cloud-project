@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Book a clinic video consultation{% endblock %} | MediConnect</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <link rel="icon" href="{{ url_for('static', filename='icon.svg') }}" type="image/svg+xml">
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="/">MediConnect</a>
+    <nav aria-label="Main">{% include "_nav.html" %}</nav>
+  </div>
+</header>
+<main id="content" class="wrap">
+  {% for category, message in get_flashed_messages(with_categories=true) %}
+  <p class="flash {{ 'flash-error' if category == 'error' }}" role="status">{{ message }}</p>
+  {% endfor %}
+  {% block content %}{% endblock %}
+</main>
+<footer class="site-footer">
+  <div class="wrap">MediConnect is a student prototype. Every person and record in it is made up. In an emergency, call 999.</div>
+</footer>
+</body>
+</html>

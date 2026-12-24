@@ -1,0 +1,78 @@
+{# Shared pieces of the portal pages #}
+
+{% macro field(f) %}
+<div class="field">
+  <label for="{{ f.id }}">{{ f.label.text }}</label>
+  {% if f.description %}<span class="hint" id="{{ f.id }}-hint">{{ f.description }}</span>{% endif %}
+  {% for error in f.errors %}<span class="error" id="{{ f.id }}-error">{{ error }}</span>{% endfor %}
+  {{ f(**{'aria-describedby': f.id ~ '-error' if f.errors else (f.id ~ '-hint' if f.description else none), 'aria-invalid': 'true' if f.errors else none}) }}
+</div>
+{% endmacro %}
+
+{# A button that changes something, so it is a POST form with a CSRF token #}
+{% macro post_button(url, label, class='secondary') %}
+<form method="post" action="{{ url }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <button class="{{ class }}">{{ label }}</button>
+</form>
+{% endmacro %}
+
+{% macro date_block(when) %}
+<time class="date-block" datetime="{{ when.isoformat() }}">
+  <span>{{ when.strftime('%a') }}</span>
+  <strong>{{ when.day }}</strong>
+  <span>{{ when.strftime('%b') }}</span>
+</time>
+{% endmacro %}
+
+{% macro status(value) %}<span class="status status-{{ value }}">{{ value|capitalize }}</span>{% endmacro %}
+
+{# Pass person as 'patient' or 'provider' to title each row with a name instead of the date #}
+{% macro appointment_list(appointments, endpoint, person=none) %}
+<ul class="slips">
+  {% for a in appointments %}
+  <li class="slip {{ 'slip-closed' if a.status != 'booked' }}">
+    {{ date_block(a.starts_at) }}
+    <div class="slip-body">
+      <h3><a href="{{ url_for(endpoint, appointment_id=a.id) }}">{{ a[person].full_name if person else a.starts_at|date }}</a></h3>
+      <p>{{ a.starts_at|time }}{% if a.reason %}: {{ a.reason|truncate(90) }}{% endif %}</p>
+    </div>
+    {{ status(a.status) }}
+  </li>
+  {% endfor %}
+</ul>
+{% endmacro %}
+
+{# Day and time picker. Choosing a day reloads the page with that day's free times. #}
+{% macro slot_picker(form, day, last_day) %}
+<form method="get" class="day-picker">
+  <div class="field">
+    <label for="day">Day</label>
+    <input type="date" id="day" name="day" value="{{ day.isoformat() }}" max="{{ last_day.isoformat() }}">
+  </div>
+  <button class="secondary">Show times</button>
+</form>
+<form method="post" action="{{ request.path }}?day={{ day.isoformat() }}">
+  {{ form.csrf_token if form.csrf_token }}
+  <fieldset>
+    <legend>Free times on {{ day|date }}</legend>
+    {% for error in form.starts_at.errors %}<span class="error">Pick one of the free times.</span>{% endfor %}
+    <div class="times">
+      {% for option in form.starts_at %}
+      <label class="time">{{ option(required=true) }}<span>{{ option.label.text }}</span></label>
+      {% else %}
+      <p>No free times on this day. Clinics open Monday to Friday, and you can book up to {{ last_day|date }}. Pick another day above.</p>
+      {% endfor %}
+    </div>
+  </fieldset>
+  {{ caller() }}
+</form>
+{% endmacro %}
+
+{% macro prescription_list(prescriptions) %}
+<ul class="plain">
+  {% for p in prescriptions %}
+  <li><strong>{{ p.medicine }}</strong>, {{ p.dosage }}{% if p.instructions %}<br>{{ p.instructions }}{% endif %}</li>
+  {% endfor %}
+</ul>
+{% endmacro %}

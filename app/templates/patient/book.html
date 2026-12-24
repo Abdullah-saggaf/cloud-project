@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% from "_macros.html" import slot_picker, field with context %}
+{% set heading = 'Change your appointment' if appointment else 'Book an appointment' %}
+{% block title %}{{ heading }}{% endblock %}
+{% block content %}
+<div class="narrow">
+  <h1>{{ heading }}</h1>
+  <p>{{ provider.full_name }}, {{ provider.specialty }} at {{ provider.clinic_name }}</p>
+  {% call slot_picker(form, day, last_day) %}
+  {{ field(form.reason) }}
+  <div class="actions">
+    <button>{{ 'Save changes' if appointment else 'Book appointment' }}</button>
+    {% if appointment %}<a href="{{ url_for('patient.appointment', appointment_id=appointment.id) }}">Keep it as it is</a>{% endif %}
+  </div>
+  {% endcall %}
+</div>
+{% endblock %}

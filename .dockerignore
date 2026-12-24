@@ -1,0 +1,8 @@
+.env
+instance/
+**/__pycache__
+tests/
+skills/
+.venv/
+*.md
+.git

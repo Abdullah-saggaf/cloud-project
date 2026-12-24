@@ -1,0 +1,171 @@
+"""Cloud sign-in with OpenID Connect (AUTH_MODE=oidc).
+
+Works with any standard provider, such as Oracle Identity Domains or Microsoft
+Entra. The steps (the "authorization code flow"):
+
+1. /auth/oidc/start sends the browser to the provider with a random state,
+   a nonce and a PKCE challenge, all remembered in the session.
+2. The person signs in there. MediConnect never sees the password.
+3. The provider sends the browser back to /auth/oidc/callback with a code.
+4. The server swaps the code for an ID token. Authlib checks the state, and the
+   token's signature, issuer, audience, nonce and expiry.
+5. We find or create the matching user, set the role and start a session.
+"""
+from authlib.integrations.flask_client import OAuth, OAuthError
+from flask import Blueprint, current_app, flash, redirect, request, session, url_for
+from flask_login import current_user
+from requests import RequestException
+from sqlalchemy.exc import IntegrityError
+
+from app.extensions import db
+from app.models import PATIENT, PROVIDER, User, create_profile
+
+from .accounts import (
+    create_user,
+    find_by_email,
+    go_to_next_page,
+    normalise_email,
+    start_session,
+)
+
+bp = Blueprint("oidc", __name__, url_prefix="/auth/oidc")
+
+REQUIRED_SETTINGS = ("OIDC_DISCOVERY_URL", "OIDC_CLIENT_ID", "OIDC_CLIENT_SECRET")
+
+# The session lives in a cookie, and browsers drop cookies over 4 KB.
+MAX_STORED_ID_TOKEN = 2000
+
+
+class SignInRefused(Exception):
+    """The provider's answer is genuine, but we cannot use this account."""
+
+
+def init_oidc(app):
+    missing = [name for name in REQUIRED_SETTINGS if not app.config.get(name)]
+    if missing:
+        raise ValueError(f"AUTH_MODE=oidc also needs: {', '.join(missing)}")
+
+    OAuth(app).register(
+        "provider",
+        server_metadata_url=app.config["OIDC_DISCOVERY_URL"],
+        client_id=app.config["OIDC_CLIENT_ID"],
+        client_secret=app.config["OIDC_CLIENT_SECRET"],
+        client_kwargs={
+            "scope": app.config["OIDC_SCOPES"],
+            "code_challenge_method": "S256",
+            "default_timeout": 10,
+        },
+    )
+    app.register_blueprint(bp)
+
+
+def provider():
+    return current_app.extensions["authlib.integrations.flask_client"].provider
+
+
+@bp.get("/start")
+def start():
+    if current_user.is_authenticated:
+        return go_to_next_page(current_user, request.args.get("next"))
+    session.clear()  # forget earlier attempts that were not finished
+    session["next"] = request.args.get("next")
+    try:
+        return provider().authorize_redirect(url_for("oidc.callback", _external=True))
+    except RequestException as error:
+        return sign_in_failed(error)
+
+
+@bp.get("/callback")
+def callback():
+    try:
+        token = provider().authorize_access_token()
+        user = user_from_claims(read_claims(token))
+        db.session.commit()
+    except SignInRefused as refused:
+        db.session.rollback()
+        flash(str(refused), "error")
+        return redirect(url_for("auth.login"))
+    except (OAuthError, RequestException, IntegrityError) as error:
+        db.session.rollback()
+        return sign_in_failed(error)
+
+    next_page = session.get("next")
+    start_session(user)
+    if len(token["id_token"]) <= MAX_STORED_ID_TOKEN:
+        session["id_token"] = token["id_token"]  # used again only to sign out
+    return go_to_next_page(user, next_page)
+
+
+def sign_in_failed(error):
+    current_app.logger.warning("Cloud sign-in failed: %s: %r", type(error).__name__, str(error))
+    flash("Sign-in did not finish. Please try again.", "error")
+    return redirect(url_for("auth.login"))
+
+
+def read_claims(token):
+    """Return the checked facts about the person.
+
+    Some providers put the email or groups only in the userinfo endpoint, so
+    ask there when they are missing from the ID token.
+    """
+    claims = token.get("userinfo")  # Authlib's name for the checked ID token
+    if not claims:
+        raise OAuthError(error="missing_id_token")
+    if "email" not in claims or current_app.config["OIDC_ROLE_CLAIM"] not in claims:
+        if provider().load_server_metadata().get("userinfo_endpoint"):
+            claims = {**provider().userinfo(token=token), **claims}
+    return claims
+
+
+def user_from_claims(claims):
+    """Find or create the user for these claims. The caller commits.
+
+    People are matched by "sub", the provider's permanent id. Email is not safe
+    for that, because at some providers a person can type any address.
+    """
+    email = normalise_email(claims.get("email"))
+    role = role_from_claims(claims)
+    name = (claims.get("name") or email.partition("@")[0]).strip()[:120]
+
+    user = db.session.scalar(db.select(User).filter_by(external_id=claims["sub"]))
+    if user is None:
+        if not email:
+            raise SignInRefused("Your sign-in service did not share an email address.")
+        user = find_by_email(email)
+        if user is None:
+            return create_user(email, role, name, external_id=claims["sub"])
+        if user.external_id or claims.get("email_verified") is not True:
+            raise SignInRefused("This email is already used by another account.")
+        user.external_id = claims["sub"]
+        user.password_hash = None  # an old password must not stay as a way in
+
+    user.role = role
+    if user.profile is None:
+        create_profile(user, name or user.email)
+    return user
+
+
+def role_from_claims(claims):
+    """Provider if the provider's role or group is listed, otherwise patient.
+
+    The claim can be one name, a list of names (Entra app roles), or a list of
+    objects that each have a "name" (Oracle groups).
+    """
+    values = claims.get(current_app.config["OIDC_ROLE_CLAIM"])
+    if not isinstance(values, list):
+        values = [values]
+    names = [value.get("name") if isinstance(value, dict) else value for value in values]
+    wanted = current_app.config["OIDC_PROVIDER_VALUE"].lower()
+    return PROVIDER if wanted in [str(name).lower() for name in names] else PATIENT
+
+
+def sign_out_url(id_token):
+    """The provider's own sign-out page, or None if it cannot be used."""
+    try:
+        return provider().create_logout_url(
+            post_logout_redirect_uri=url_for("auth.login", _external=True),
+            id_token_hint=id_token,
+            client_id=current_app.config["OIDC_CLIENT_ID"],
+        )["url"]
+    except (RequestException, RuntimeError):
+        return None

@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% from "_macros.html" import field %}
+{% block title %}Clinic profile{% endblock %}
+{% block content %}
+<div class="narrow">
+  <h1>Clinic profile</h1>
+  <p>{% if profile.verified %}Your clinic is verified. Patients can find and book you.{% else %}Your clinic is not verified yet, so patients can’t find you.{% endif %}</p>
+  <form method="post">
+    {{ form.csrf_token if form.csrf_token }}
+    {{ field(form.full_name) }}{{ field(form.specialty) }}{{ field(form.clinic_name) }}
+    <button>Save changes</button>
+  </form>
+  <h2>Delete your account</h2>
+  <p>You can do this only when you have no booked or completed appointments.</p>
+  <a class="button secondary" href="{{ url_for('provider.delete_profile') }}">Delete account</a>
+</div>
+{% endblock %}

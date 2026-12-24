@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Create an account{% endblock %}
+{% block content %}
+<div class="narrow">
+  <h1>Create an account</h1>
+  {% if errors %}
+  <div role="alert">
+    {% for error in errors %}<p class="error">{{ error }}</p>{% endfor %}
+  </div>
+  {% endif %}
+  <form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <fieldset>
+      <legend>I am a</legend>
+      <label><input type="radio" name="role" value="patient"{% if form.role == "patient" %} checked{% endif %} required> Patient</label>
+      <label><input type="radio" name="role" value="provider"{% if form.role == "provider" %} checked{% endif %}> Healthcare provider</label>
+      <span class="hint">New providers appear in the public list after MediConnect verifies them.</span>
+    </fieldset>
+    <div class="field">
+      <label for="full_name">Full name</label>
+      <input id="full_name" name="full_name" value="{{ form.full_name }}" maxlength="120" autocomplete="name" required>
+    </div>
+    <div class="field">
+      <label for="email">Email</label>
+      <input id="email" name="email" type="email" value="{{ form.email }}" maxlength="255" autocomplete="username" required>
+    </div>
+    <div class="field">
+      <label for="password">Password</label>
+      <span class="hint" id="password-hint">At least 10 characters.</span>
+      <input id="password" name="password" type="password" minlength="10" maxlength="128" autocomplete="new-password" aria-describedby="password-hint" required>
+    </div>
+    <div class="field">
+      <label for="confirm_password">Password again</label>
+      <input id="confirm_password" name="confirm_password" type="password" autocomplete="new-password" required>
+    </div>
+    <div class="actions"><button>Create account</button></div>
+  </form>
+  <p>Already registered? <a href="{{ url_for('auth.login', next=request.args.get('next')) }}">Sign in</a></p>
+</div>
+{% endblock %}

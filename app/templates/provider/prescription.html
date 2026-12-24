@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% from "_macros.html" import field %}
+{% block title %}Edit prescription{% endblock %}
+{% block content %}
+<div class="narrow">
+  <h1>Edit prescription</h1>
+  <p>Patient: {{ prescription.appointment.patient.full_name }}</p>
+  <form method="post">
+    {{ form.csrf_token if form.csrf_token }}
+    {{ field(form.medicine) }}{{ field(form.dosage) }}{{ field(form.instructions) }}
+    <div class="actions">
+      <button>Save changes</button>
+      <a href="{{ url_for('provider.appointment', appointment_id=prescription.appointment_id) }}">Back to the appointment</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

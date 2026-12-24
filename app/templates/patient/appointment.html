@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% from "_macros.html" import date_block, status, post_button, prescription_list with context %}
+{% block title %}Appointment with {{ appointment.provider.full_name }}{% endblock %}
+{% block content %}
+<div class="slip slip-large">
+  {{ date_block(appointment.starts_at) }}
+  <div class="slip-body">
+    <h1>{{ appointment.provider.full_name }}</h1>
+    <p>{{ appointment.starts_at|date }}, {{ appointment.starts_at|time }}<br>
+      {{ appointment.provider.specialty }} at {{ appointment.provider.clinic_name }}</p>
+  </div>
+  {{ status(appointment.status) }}
+</div>
+{% if appointment.reason %}<h2>Reason for the visit</h2><p class="prewrap">{{ appointment.reason }}</p>{% endif %}
+
+<div class="actions">
+  {% if appointment.status == 'booked' and appointment.meeting_url %}
+  <a class="button" href="{{ appointment.meeting_url }}" target="_blank" rel="noopener noreferrer">Join video call</a>
+  {% endif %}
+  {% if can_change %}
+  <a class="button secondary" href="{{ url_for('patient.edit_appointment', appointment_id=appointment.id) }}">Change appointment</a>
+  {{ post_button(url_for('patient.cancel_appointment', appointment_id=appointment.id), 'Cancel appointment', 'danger') }}
+  {% endif %}
+  {% if appointment.status == 'cancelled' %}
+  {{ post_button(url_for('patient.delete_appointment', appointment_id=appointment.id), 'Delete appointment', 'danger') }}
+  {% endif %}
+</div>
+
+{% if appointment.status == 'completed' %}
+<h2>Doctor’s note</h2>
+{% if appointment.note %}<p class="prewrap">{{ appointment.note.body }}</p>{% else %}<p>The doctor has not added a note.</p>{% endif %}
+<h2>Prescriptions</h2>
+{% if appointment.prescriptions %}{{ prescription_list(appointment.prescriptions) }}{% else %}<p>Nothing was prescribed.</p>{% endif %}
+{% endif %}
+{% endblock %}

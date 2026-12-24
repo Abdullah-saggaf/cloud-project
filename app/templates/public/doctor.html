@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}{{ provider.full_name }}{% endblock %}
+{% block content %}
+<h1>{{ provider.full_name }}</h1>
+<p>{{ provider.specialty }} at {{ provider.clinic_name }}. This clinic is verified by MediConnect.</p>
+<h2>Next free times</h2>
+<div class="slots">
+  {% for slot in slots %}
+  <a class="slot" href="{{ url_for('patient.book', provider_id=provider.id, day=slot.date(), time=slot.isoformat()) }}"><span>{{ slot.strftime('%a') }} {{ slot.day }} {{ slot.strftime('%b') }}</span>{{ slot|time }}</a>
+  {% else %}
+  <p>No free times in the next two weeks.</p>
+  {% endfor %}
+</div>
+<div class="actions"><a class="button" href="{{ url_for('patient.book', provider_id=provider.id) }}">Choose another day</a></div>
+{% endblock %}

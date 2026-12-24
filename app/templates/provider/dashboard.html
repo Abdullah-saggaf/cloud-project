@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% from "_macros.html" import appointment_list %}
+{% block title %}Schedule{% endblock %}
+{% block content %}
+<h1>Schedule</h1>
+{% if not current_user.provider.verified %}
+<p class="flash">Your clinic is not verified yet, so patients can’t find you. Fill in your <a href="{{ url_for('provider.profile') }}">clinic profile</a> while you wait.</p>
+{% endif %}
+{% if overdue %}<h2>Waiting to be completed</h2>{{ appointment_list(overdue, 'provider.appointment', 'patient') }}{% endif %}
+<h2>Upcoming</h2>
+{% if upcoming %}{{ appointment_list(upcoming, 'provider.appointment', 'patient') }}
+{% else %}<p>No upcoming appointments. New bookings appear here.</p>{% endif %}
+{% if closed %}<h2>Completed and cancelled</h2>{{ appointment_list(closed, 'provider.appointment', 'patient') }}{% endif %}
+{% endblock %}

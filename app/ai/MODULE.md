@@ -1,0 +1,67 @@
+# AI module: clinical note summarizer
+
+A provider opens an appointment, presses **Summarize with AI**, and gets a short draft of the note they wrote. The draft is saved in `ClinicalNote.ai_summary` and labelled as an AI draft to check.
+
+## How it works
+1. `routes.py` checks that the signed-in provider owns the appointment. Another provider's note gives a 404.
+2. `service.py` refuses an empty note or one over 12,000 characters. It replaces IC numbers, emails and phone numbers with labels. **Names written inside the note are not detected.**
+3. `backends.py` sends the instructions and the note to the chosen service. It waits up to 20 seconds for an answer and does not retry.
+4. The draft is saved. If the service fails, the provider sees a message and any earlier draft stays.
+
+Logs hold only the kind of error, never the note or the answer.
+
+## For the Portal module
+- Include `ai/_summary.html` on the provider's appointment page, with a saved `note`. Leave it out of patient pages.
+- Clear `ai_summary` when the note's text changes.
+- The route is `ai.create_summary` (`POST /ai/notes/<id>/summary`). It returns to `provider.appointment`.
+
+### Packages
+Only the package for the chosen cloud is loaded, on first use.
+```
+oci==2.195.1              # AI_BACKEND=oci
+openai==3.76.1            # AI_BACKEND=azure_openai
+azure-identity==1.27.1    # Azure without an API key
+```
+
+### Settings
+| Name | Needed for | Meaning |
+|---|---|---|
+| `AI_BACKEND` | all | `mock` (default, no AI), `oci` or `azure_openai` |
+| `OCI_GENAI_REGION` | oci | Region that receives the request, such as `ap-singapore-1` |
+| `OCI_COMPARTMENT_ID` | oci | OCID of the compartment that is charged |
+| `OCI_GENAI_MODEL` | oci | A model name, such as `openai.gpt-oss-120b`, or a routing profile's OCID |
+| `OCI_AUTH` | oci, optional | `resource_principal` (default, container instance), `instance_principal` (virtual machine) or `config_file` (your computer, reads `~/.oci/config`) |
+| `AZURE_OPENAI_ENDPOINT` | azure_openai | `https://<resource>.openai.azure.com` |
+| `AZURE_OPENAI_DEPLOYMENT` | azure_openai | The deployment's name, not the model's |
+| `AZURE_OPENAI_API_KEY` | azure_openai, optional | Leave empty to use the app's managed identity. Never put it in a file that is shared |
+
+A wrong or missing setting stops the app at startup with a message that names it.
+
+## Test the connection
+```
+flask --app app ai check
+```
+It summarizes a made-up note and prints the model, the time taken and the answer. This is the "successful test invocation" screenshot for Q1(e)(ii). If it fails, it prints the cause.
+
+## Oracle setup, checked against the documentation on 24 December 2026
+- **Singapore runs no models itself.** Create a [routing profile](https://docs.oracle.com/en-us/iaas/Content/generative-ai/cpu-only-regions.htm) there for `openai.gpt-oss-120b` with a target region such as Frankfurt, and use its OCID as `OCI_GENAI_MODEL`. The note is then processed in that target region, which matters for the PDPA discussion. A profile that lists regions but no model needs `<profile OCID>/<model name>`.
+- **Privacy:** Oracle says it [does not keep prompts or answers](https://docs.oracle.com/en-us/iaas/Content/generative-ai/data-handling.htm), and that OpenAI gpt-oss, Meta and Cohere models are not sent to an outside company. Google and xAI models are.
+- **Model choice:** Cohere models use a different request format and will not work here.
+- **Permission without a stored key:** put the container instance in a dynamic group, then allow the group to use the model:
+  ```
+  ALL {resource.type = 'computecontainerinstance', resource.compartment.id = '<compartment OCID>'}
+  allow dynamic-group <name> to use generative-ai-chat in compartment <compartment>
+  allow dynamic-group <name> to read generative-ai-routing-profile in compartment <compartment>
+  ```
+  The third line is needed only with a routing profile. The Python SDK's documentation says read access to the profile is required, but the exact policy line was not shown in the pages checked, so confirm it when setting up.
+
+## Azure setup, checked against the documentation on 24 December 2026
+- Uses the [v1 Responses API](https://learn.microsoft.com/en-us/azure/foundry/openai/api-version-lifecycle), which needs no API version.
+- Answers are [kept for 30 days by default](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/responses). The code turns this off with `store=False`.
+- Create the resource in its own new resource group, away from other projects.
+
+## Tests
+```
+python -m pytest tests/ai
+```
+The Oracle and Azure tests run the real SDKs against a fake server on this computer. They check what is sent and how answers and failures are handled. **No live Oracle or Azure account has been tried yet.**

@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Sign in{% endblock %}
+{% block content %}
+<div class="narrow">
+  <h1>Sign in</h1>
+  {% if cloud %}
+  <p>MediConnect uses your clinic identity account. You will enter your password on its page, then come back here.</p>
+  <p class="actions"><a class="button" href="{{ url_for('oidc.start', next=request.args.get('next')) }}">Continue to sign in</a></p>
+  {% else %}
+  {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+  <form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="field">
+      <label for="email">Email</label>
+      <input id="email" name="email" type="email" value="{{ email }}" autocomplete="username" required>
+    </div>
+    <div class="field">
+      <label for="password">Password</label>
+      <input id="password" name="password" type="password" autocomplete="current-password" required>
+    </div>
+    <div class="actions"><button>Sign in</button></div>
+  </form>
+  <p>New to MediConnect? <a href="{{ url_for('auth.register', next=request.args.get('next')) }}">Create an account</a></p>
+  {% endif %}
+</div>
+{% endblock %}

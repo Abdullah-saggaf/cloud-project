@@ -1,0 +1,14 @@
+{# Included by the provider's appointment page. Needs a saved `note`. #}
+<section aria-labelledby="ai-summary-title">
+  <h3 id="ai-summary-title">AI summary</h3>
+  {% if note.ai_summary %}
+  <p class="flash"><strong>AI draft.</strong> Check it against your note before you rely on it. Patients cannot see it.</p>
+  <p class="prewrap">{{ note.ai_summary }}</p>
+  {% else %}
+  <p class="muted">Get a short draft summary of this note. It can take up to 20 seconds.</p>
+  {% endif %}
+  <form method="post" action="{{ url_for('ai.create_summary', note_id=note.id) }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button class="secondary">{{ "Summarize again" if note.ai_summary else "Summarize with AI" }}</button>
+  </form>
+</section>

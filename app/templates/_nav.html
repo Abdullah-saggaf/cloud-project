@@ -1,0 +1,19 @@
+{% if current_user.is_authenticated %}
+  {% if current_user.role == 'patient' %}
+  <a href="{{ url_for('patient.dashboard') }}">Appointments</a>
+  <a href="{{ url_for('patient.records') }}">Health records</a>
+  <a href="{{ url_for('patient.profile') }}">My details</a>
+  <a href="{{ url_for('public.home') }}">Find a doctor</a>
+  {% else %}
+  <a href="{{ url_for('provider.dashboard') }}">Schedule</a>
+  <a href="{{ url_for('provider.patients') }}">Patients</a>
+  <a href="{{ url_for('provider.profile') }}">Clinic profile</a>
+  {% endif %}
+  <form method="post" action="{{ url_for('auth.logout') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button class="link">Sign out</button>
+  </form>
+{% else %}
+  <a href="{{ url_for('auth.login') }}">Sign in</a>
+  {% if config.AUTH_MODE != 'oidc' %}<a class="button" href="{{ url_for('auth.register') }}">Register</a>{% endif %}
+{% endif %}

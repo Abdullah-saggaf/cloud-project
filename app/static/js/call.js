@@ -246,7 +246,7 @@
   }
 
   function showSwitch(button, on) {
-    button.setAttribute("aria-pressed", String(!on));
+    button.dataset.off = String(!on); // picks the icon. The label already tells screen readers.
     button.querySelector("span").textContent = on ? button.dataset.onLabel : button.dataset.offLabel;
   }
 

@@ -27,9 +27,9 @@
     {# call.js changes the text in each button's span. The second icon shows while the button is pressed. #}
     <div class="call-controls">
       <button class="call-join" data-join>{{ icon('video') }}Join call</button>
-      <button class="call-switch" data-mic hidden aria-pressed="false" data-on-label="Mute" data-off-label="Unmute">{{ icon('mic') }}{{ icon('mic-off') }}<span>Mute</span></button>
-      <button class="call-switch" data-camera hidden aria-pressed="false" data-on-label="Turn camera off" data-off-label="Turn camera on">{{ icon('video') }}{{ icon('video-off') }}<span>Turn camera off</span></button>
-      <button class="call-switch" data-screen hidden aria-pressed="false" data-on-label="Share screen" data-off-label="Stop sharing">{{ icon('monitor-up') }}{{ icon('monitor-up') }}<span>Share screen</span></button>
+      <button class="call-switch" data-mic hidden data-off="false" data-on-label="Mute" data-off-label="Unmute">{{ icon('mic') }}{{ icon('mic-off') }}<span>Mute</span></button>
+      <button class="call-switch" data-camera hidden data-off="false" data-on-label="Turn camera off" data-off-label="Turn camera on">{{ icon('video') }}{{ icon('video-off') }}<span>Turn camera off</span></button>
+      <button class="call-switch" data-screen hidden data-off="false" data-on-label="Share screen" data-off-label="Stop sharing">{{ icon('monitor-up') }}{{ icon('monitor-up') }}<span>Share screen</span></button>
       <button class="call-leave" data-leave hidden>{{ icon('phone-off') }}Leave call</button>
     </div>
   </div>

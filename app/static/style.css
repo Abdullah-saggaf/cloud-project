@@ -451,9 +451,9 @@ td a { font-weight: 600; color: var(--ink); }
 .call-controls .call-leave { background: #c9264f; }
 .call-controls .call-leave:hover { background: var(--red); }
 .call-controls button:disabled { opacity: .55; cursor: not-allowed; }
-.call-switch .icon + .icon, .call-switch[aria-pressed=true] .icon:first-child { display: none; }
-.call-switch[aria-pressed=true] .icon + .icon { display: block; }
-.call-controls .call-switch[aria-pressed=true] { background: #fff; color: var(--deep); }
+.call-switch .icon + .icon, .call-switch[data-off=true] .icon:first-child { display: none; }
+.call-switch[data-off=true] .icon + .icon { display: block; }
+.call-controls .call-switch[data-off=true] { background: #fff; color: var(--deep); }
 
 /* --- Files, symptom check and clinic hours ------------------------------ */
 .files { list-style: none; margin: 0 0 1.25rem; padding: 0; }

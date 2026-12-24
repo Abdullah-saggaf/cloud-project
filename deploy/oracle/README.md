@@ -26,6 +26,7 @@ The app proves who it is to storage and AI with its own identity, so no key is s
 | `database.sql` | Creates the app's own database account, and shows live data for checking |
 | `get-certificate.sh` | Gets a free HTTPS certificate for a DuckDNS address |
 | `settings.env` | The app's settings for a virtual machine, to copy and fill in |
+| `create-vm.sh` | Creates a virtual machine, free or on trial credit, and tries for up to 40 minutes when Oracle has no room |
 | `vm.sh`, `vm/` | Sets up a virtual machine from Cloud Shell, and runs `init-db`, `seed`, `ai train`, `ai check` or `verify-provider` on it |
 | `build-image.sh`, `container.py` | The same for container instances |
 

@@ -4,14 +4,23 @@
 {% block title %}{{ clinic.name }}{% endblock %}
 {% block content %}
 {{ back_link(url_for('public.home') ~ '#doctors', 'All clinics') }}
-<div class="page-head"><h1>{{ clinic.name }}</h1></div>
-<p class="verified">{{ icon('shield-check') }}Clinic verified by MediConnect</p>
-{% if clinic.about %}<p class="lede prewrap">{{ clinic.about }}</p>{% endif %}
-{% if clinic.address or clinic.phone %}
-<dl>
-  {% if clinic.address %}<dt>Address</dt><dd>{{ clinic.address }}</dd>{% endif %}
-  {% if clinic.phone %}<dt>Phone</dt><dd>{{ clinic.phone }}</dd>{% endif %}
-</dl>
+<header class="person-head">
+  <span class="avatar avatar-large tone-0" aria-hidden="true">{{ icon('building-2') }}</span>
+  <div>
+    <h1>{{ clinic.name }}</h1>
+    <p class="verified">{{ icon('shield-check') }}Clinic verified by MediConnect</p>
+  </div>
+</header>
+{% if clinic.about or clinic.address or clinic.phone %}
+<section class="panel clinic-about">
+  {% if clinic.about %}<div><h2>About</h2><p class="prewrap">{{ clinic.about }}</p></div>{% endif %}
+  {% if clinic.address or clinic.phone %}
+  <dl>
+    {% if clinic.address %}<dt>Address</dt><dd>{{ clinic.address }}</dd>{% endif %}
+    {% if clinic.phone %}<dt>Phone</dt><dd>{{ clinic.phone }}</dd>{% endif %}
+  </dl>
+  {% endif %}
+</section>
 {% endif %}
 <section class="panel">
   <h2>Doctors</h2>

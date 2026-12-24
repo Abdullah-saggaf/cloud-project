@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% from "_macros.html" import field, post_button with context %}
+{% from "_icons.html" import icon %}
 {% block title %}Hours{% endblock %}
 {% macro time_select(kind, day, n, name) %}
 {% set value = week[day * 2 + n][0 if kind == 'start' else 1] %}
@@ -11,9 +12,11 @@
 </select>
 {% endmacro %}
 {% block content %}
+<div class="page-head"><div>
 <h1>Hours</h1>
 <p class="lede">Patients can book 30-minute appointments during these hours, up to 60 days ahead.</p>
-{% for problem in problems %}<p class="flash flash-error" role="alert">{{ problem }}</p>{% endfor %}
+</div></div>
+{% for problem in problems %}<p class="flash flash-error" role="alert">{{ icon('circle-alert') }}<span>{{ problem }}</span></p>{% endfor %}
 
 <section class="panel">
   <h2>Every week</h2>
@@ -28,8 +31,8 @@
           <tr>
             <th scope="row">{{ name }}</th>
             {% for n in range(2) %}
-            <td>{{ time_select('start', day, n, name) }}</td>
-            <td>{{ time_select('end', day, n, name) }}</td>
+            <td data-label="{{ 'From' if n == 0 else 'And from' }}">{{ time_select('start', day, n, name) }}</td>
+            <td data-label="To">{{ time_select('end', day, n, name) }}</td>
             {% endfor %}
           </tr>
           {% endfor %}
@@ -43,13 +46,13 @@
 <section class="panel">
   <h2>Days off</h2>
   {% if days_off %}
-  <ul class="plain">
+  <ul class="plain days-off">
     {% for d in days_off %}
-    <li>{{ d.day|date }} {{ post_button(url_for('practice.delete_day_off', day_off_id=d.id), 'Remove', 'link') }}</li>
+    <li><span>{{ d.day|date }}</span>{{ post_button(url_for('practice.delete_day_off', day_off_id=d.id), 'Remove', 'link', about=d.day|date) }}</li>
     {% endfor %}
   </ul>
-  {% else %}<p>No days off planned.</p>{% endif %}
-  <form method="post" action="{{ url_for('practice.add_day_off') }}" class="narrow">
+  {% else %}<p class="muted">No days off planned.</p>{% endif %}
+  <form method="post" action="{{ url_for('practice.add_day_off') }}" class="inline-form">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     {{ field(day_off_form.day) }}
     <button class="secondary">Add day off</button>

@@ -1,9 +1,11 @@
 {% extends "base.html" %}
+{% from "_icons.html" import icon %}
 {% block title %}File too large{% endblock %}
 {% block content %}
-<div class="narrow">
+<div class="notice">
+  {{ icon('file-text') }}
   <h1>That file is too large</h1>
   <p>Files can be up to 10 MB. Go back and choose a smaller one, or scan at a lower quality.</p>
-  <p><a class="button" href="/">Go to the home page</a></p>
+  <div class="actions"><a class="button" href="/">Go to the home page</a></div>
 </div>
 {% endblock %}

@@ -75,6 +75,7 @@ a:hover { text-decoration-thickness: 2px; }
 .section-title { margin: 2.5rem 0 1rem; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 :focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
+[hidden] { display: none !important; }
 .skip { position: absolute; left: -999px; }
 .skip:focus { left: 1rem; top: 1rem; z-index: 20; background: var(--paper); padding: .75rem 1.25rem; border-radius: 99px; }
 .icon { flex: none; width: 1.25rem; height: 1.25rem; }
@@ -103,7 +104,7 @@ a:hover { text-decoration-thickness: 2px; }
 .account-name strong, .account-name span { display: block; }
 .account-name span { color: var(--muted); font-size: .875rem; }
 .account form { flex-basis: 100%; }
-button.sign-out { width: 100%; justify-content: flex-start; background: none; color: var(--muted); padding-inline: .5rem; font-weight: 550; }
+button.sign-out { white-space: nowrap; width: 100%; justify-content: flex-start; background: none; color: var(--muted); padding-inline: .5rem; font-weight: 550; }
 button.sign-out:hover { background: var(--mist); color: var(--ink); }
 body.app .page { margin-left: var(--sidebar); min-height: 100vh; }
 
@@ -263,9 +264,9 @@ button.show-password:hover { background: var(--wash); }
 .doctors li { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1rem; }
 .doctors li + li { margin-top: 1.25rem; }
 .doctor-name { flex: 1; min-width: 9rem; }
-.doctors h4, .doctors p { margin: 0; }
-.doctors h4 a { color: var(--ink); text-decoration: none; }
-.doctors h4 a:hover { color: var(--blue); text-decoration: underline; }
+.doctors h3, .doctors h4, .doctors p { margin: 0; }
+:is(.doctors h3, .doctors h4) a { color: var(--ink); text-decoration: none; }
+:is(.doctors h3, .doctors h4) a:hover { color: var(--blue); text-decoration: underline; }
 .doctors p { color: var(--muted); }
 .slots { display: flex; flex-wrap: wrap; gap: .5rem; }
 .slot { display: block; min-width: 7rem; padding: .5rem 1.125rem; border: 1px solid #b9c0db; border-radius: 99px; background: var(--paper); color: var(--blue); font-weight: 600; line-height: 1.25; text-align: center; text-decoration: none; transition: background-color .15s; }
@@ -422,27 +423,78 @@ td a { font-weight: 600; color: var(--ink); }
 .confirm p { font-size: 1.125rem; margin: 0; }
 .confirm .actions { justify-content: flex-end; }
 
-/* --- Video room, files, symptom assistant and clinic hours -------------- */
-.call { display: grid; gap: 1rem; }
-.call-stage { position: relative; aspect-ratio: 16 / 9; max-height: 72vh; width: 100%; border-radius: 20px; overflow: hidden; display: grid; place-items: center; background: var(--deep); color: #fff; }
-.call-stage video { width: 100%; height: 100%; object-fit: cover; }
-.call-self { position: absolute; right: 1rem; bottom: 1rem; width: clamp(6rem, 20%, 13rem); aspect-ratio: 4 / 3; border-radius: 12px; overflow: hidden; border: 2px solid #fff; background: var(--blue-dark); }
-.call-controls { display: flex; flex-wrap: wrap; justify-content: center; gap: .75rem; }
-.upload { display: grid; gap: .5rem; padding: 1.25rem; border: 1.5px dashed #b9c0db; border-radius: var(--round); }
-.upload:hover, .upload:focus-within { border-color: var(--blue); background: var(--mist); }
-input[type=file] { max-width: 100%; font: inherit; font-weight: 400; color: var(--muted); }
-input[type=file]::file-selector-button { margin-right: .875rem; min-height: 2.5rem; padding: .375rem 1.125rem; border: 1.5px solid #b9c0db; border-radius: 99px; background: var(--paper); color: var(--blue); font: 600 1rem var(--body); cursor: pointer; }
+/* --- Video room ---------------------------------------------------------
+   call.js sets data-state: idle, starting, connecting, waiting, connected, problem or ended. */
+.consult { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 1.25rem; align-items: start; }
+.consult-side textarea { min-height: 13rem; }
+.consult-side h3 { font: 600 1.0625rem/1.4 var(--body); margin-bottom: .125rem; }
+.call { margin-bottom: 1.25rem; }
+.call-room { border-radius: 20px; overflow: hidden; background: var(--deep); color: #fff; }
+.call-room :focus-visible { outline-color: var(--yellow); }
+.call-stage { position: relative; display: grid; place-items: center; min-height: 20rem; aspect-ratio: 16 / 10; width: 100%; max-height: 68vh; background: url("weave-quiet.svg") center / 46rem; }
+.call-stage video { position: absolute; inset: 0; width: 100%; height: 100%; }
+[data-remote-video] { object-fit: contain; }
+.call-stage .call-self { inset: auto 1rem 1rem auto; width: clamp(6.5rem, 24%, 13rem); height: auto; aspect-ratio: 4 / 3; object-fit: cover; border: 2px solid #fff; border-radius: 12px; background: var(--blue-dark); }
+[data-state=idle] .call-self, [data-state=starting] .call-self, [data-state=ended] .call-self { display: none; }
+.call-message { position: relative; display: grid; justify-items: center; gap: 1rem; width: min(24rem, 100% - 2rem); padding: 1.75rem 1.5rem; border-radius: 20px; background: var(--deep); text-align: center; }
+.call-status { margin: 0; font-size: 1.0625rem; }
+[data-state=connected] .call-stage { background: #0a0e33; }
+[data-state=connected] .call-message { place-self: start; width: auto; margin: 1rem; padding: .375rem 1rem; border-radius: 99px; background: rgb(18 24 77 / .85); }
+[data-state=connected] .call-message .avatar { display: none; }
+[data-state=connected] .call-status { font-size: .9375rem; }
+[data-state=connected] .call-status::before { content: ""; display: inline-block; width: .625rem; height: .625rem; margin-right: .5rem; border-radius: 99px; background: #4fd3a2; }
+.call-controls { display: flex; flex-wrap: wrap; justify-content: center; gap: .625rem; padding: 1rem; }
+.call-controls button { background: #2f3b9c; }
+.call-controls button:hover { background: #3d4ab5; }
+.call-controls .call-join { background: var(--yellow); color: var(--deep); }
+.call-controls .call-join:hover { background: #ffc94f; }
+.call-controls .call-leave { background: #c9264f; }
+.call-controls .call-leave:hover { background: var(--red); }
+.call-controls button:disabled { opacity: .55; cursor: not-allowed; }
+.call-switch .icon + .icon, .call-switch[aria-pressed=true] .icon:first-child { display: none; }
+.call-switch[aria-pressed=true] .icon + .icon { display: block; }
+.call-controls .call-switch[aria-pressed=true] { background: #fff; color: var(--deep); }
+
+/* --- Files, symptom check and clinic hours ------------------------------ */
 .files { list-style: none; margin: 0 0 1.25rem; padding: 0; }
-.files > li { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; padding-block: .875rem; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
-.chat { display: grid; gap: .75rem; margin-bottom: 1.25rem; }
-.message { max-width: min(38rem, 88%); padding: .875rem 1.125rem; border-radius: 18px 18px 18px 4px; background: var(--paper); border: 1px solid var(--line); overflow-wrap: anywhere; }
-.message > :last-child { margin-bottom: 0; }
-.message-mine { justify-self: end; border-radius: 18px 18px 4px; background: var(--blue); border-color: var(--blue); color: #fff; }
-.chat-form { display: flex; align-items: end; gap: .75rem; }
-.chat-form .field { flex: 1; margin: 0; }
-.alert-urgent { padding: 1.25rem 1.5rem; margin-bottom: 1.25rem; border-radius: var(--round); background: var(--red); color: #fff; }
-.alert-urgent a { color: inherit; font-weight: 600; }
+.files > li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: .875rem; padding-block: .875rem; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.files > li > .icon { width: 2.5rem; height: 2.5rem; padding: .625rem; border-radius: 10px; background: var(--wash); color: var(--blue); }
+#files-title ~ form { max-width: 40rem; }
+.files a { font-weight: 600; }
+.files p { margin: 0; font-size: .9375rem; }
+.upload { position: relative; display: grid; grid-template-columns: auto 1fr; gap: 0 .875rem; align-items: center; padding: 1.25rem; margin: 0; border: 1.5px dashed #9aa3c6; border-radius: var(--round); cursor: pointer; }
+.upload:hover, .upload:focus-within { border-color: var(--blue); background: var(--mist); }
+.upload > .icon { grid-row: span 2; width: 2.5rem; height: 2.5rem; padding: .625rem; border-radius: 99px; background: var(--wash); color: var(--blue); }
+.upload .hint { font-weight: 400; margin: 0; }
+.upload input { grid-column: 1 / -1; margin-top: 1rem; }
+input[type=file] { width: 100%; font: inherit; font-weight: 400; color: var(--muted); }
+input[type=file]::file-selector-button { margin-right: .875rem; min-height: 2.5rem; padding: .375rem 1.125rem; border: 1.5px solid #b9c0db; border-radius: 99px; background: var(--paper); color: var(--blue); font: 600 1rem var(--body); cursor: pointer; }
+
+.narrow-wide { max-width: 52rem; }
+.form-note { margin-top: 1rem; font-size: .9375rem; }
+.suggestion .doctors { margin-top: 1.5rem; padding-top: 1.5rem; border-top: 1px solid var(--line); }
+.alert-urgent { padding: 1.75rem; margin-bottom: 1.25rem; border-radius: 20px; background: var(--red); color: #fff; font-size: 1.125rem; }
+/* Someone in distress gets the same help in a calmer colour. */
+.alert-care { background: var(--deep); }
+.alert-urgent h2 { font-size: 1.75rem; }
+.alert-urgent a { color: inherit; font-weight: 700; }
+.alert-urgent .button { min-height: 3.25rem; padding-inline: 2rem; background: #fff; color: var(--red-dark); font-size: 1.125rem; }
+.alert-urgent .plain li { border-color: rgb(255 255 255 / .35); }
+.alert-urgent .plain li:last-child { border: 0; }
 .alert-urgent > :last-child { margin-bottom: 0; }
+.alert-urgent :focus-visible { outline-color: #fff; }
+
+.clinic h3 a { color: inherit; text-decoration: none; }
+.clinic h3 a:hover { color: var(--blue); text-decoration: underline; }
+.avatar-large .icon { width: 2rem; height: 2rem; }
+.clinic-about { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 1.5rem 2.5rem; }
+.clinic-about p { margin: 0; }
+.hours th[scope=row] { width: 8rem; color: var(--ink); font-size: 1rem; font-weight: 600; }
+.hours td { padding-block: .5rem; }
+.days-off { margin-bottom: 1.5rem; }
+.days-off li { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.inline-form { display: flex; flex-wrap: wrap; align-items: end; gap: .75rem; }
+.inline-form .field { margin: 0; flex: 0 1 16rem; }
 
 /* --- Smaller screens ---------------------------------------------------- */
 @media (max-width: 68rem) {
@@ -452,6 +504,7 @@ input[type=file]::file-selector-button { margin-right: .875rem; min-height: 2.5r
   .hero .wrap:not(:has(.soonest))::before { display: none; }
   .columns { grid-template-columns: 1fr; }
   .next-visit { background-image: none; }
+  .consult { grid-template-columns: 1fr; gap: 0; }
 }
 @media (max-width: 56rem) {
   /* The sidebar becomes a top bar, and its links a tab bar in thumb reach. */
@@ -512,7 +565,24 @@ input[type=file]::file-selector-button { margin-right: .875rem; min-height: 2.5r
   .table-panel tr:last-child { border: 0; }
   .table-panel td { display: block; padding: .125rem 0; border: 0; }
   .table-panel td[data-label]::before { content: attr(data-label) ": "; color: var(--muted); }
-  .chat-form { flex-direction: column; align-items: stretch; }
+  .clinic-about { grid-template-columns: 1fr; }
+  /* Leave room for the title, and the buttons, so the whole call fits the screen. */
+  .in-call .sidebar nav { display: none; }
+  .call-stage { aspect-ratio: auto; min-height: 15rem; height: calc(100svh - 24rem); }
+  [data-state=waiting] .call-message, [data-state=connecting] .call-message { align-self: start; margin-top: 1rem; padding-block: .75rem; }
+  [data-state=waiting] .call-message .avatar, [data-state=connecting] .call-message .avatar { display: none; }
+  .call-message { padding: 1.25rem 1rem; gap: .625rem; }
+  .call-stage .call-self { width: 6.5rem; aspect-ratio: 3 / 4; }
+  /* Icon above text, so all the buttons of a call fit one row. */
+  .call-controls { flex-wrap: nowrap; align-items: stretch; gap: .5rem; padding: .75rem; }
+  .call-controls button { flex: 1; min-width: 0; flex-direction: column; justify-content: flex-start; gap: .25rem; padding: .625rem .25rem; border-radius: 14px; font-size: .8125rem; }
+  .call-controls .call-join { flex-direction: row; justify-content: center; font-size: 1rem; }
+  .hours thead { display: none; }
+  .hours tr { display: grid; grid-template-columns: 1fr 1fr; gap: .625rem .75rem; padding-block: 1.125rem; border-bottom: 1px solid var(--line); }
+  .hours tbody tr:last-child { border: 0; }
+  .hours th[scope=row] { grid-column: 1 / -1; width: auto; padding: 0; border: 0; }
+  .hours td { display: block; padding: 0; border: 0; }
+  .hours td::before { content: attr(data-label); color: var(--muted); font-size: .875rem; }
 }
 @media (max-width: 25rem) {
   .wrap { width: calc(100% - 2rem); }
@@ -522,6 +592,7 @@ input[type=file]::file-selector-button { margin-right: .875rem; min-height: 2.5r
   .site-header .button { padding-inline: .75rem; }
 }
 @media (max-width: 22rem) {
+  .sidebar nav a { font-size: .625rem; }
   .site-header .logo { display: none; }
   .site-header .brand { font-size: 1.0625rem; }
   .day-picker { flex-direction: column; }

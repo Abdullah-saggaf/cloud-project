@@ -2,11 +2,16 @@
 {% from "_macros.html" import field %}
 {% block title %}Symptom check{% endblock %}
 {% block content %}
-<h1>Symptom check</h1>
-<p class="lede">Describe what is wrong and see which kind of doctor to book. This is not a diagnosis. In an emergency, call 999.</p>
+<div class="narrow-wide">
+<div class="page-head">
+  <div>
+    <h1>Symptom check</h1>
+    <p class="lede">Describe what is wrong and see which kind of doctor to book. This is not a diagnosis. In an emergency, call 999.</p>
+  </div>
+</div>
 
 {% if suggestion and suggestion.level == 'crisis' %}
-<section class="alert-urgent" role="alert">
+<section class="alert-urgent alert-care" role="alert">
   <h2>Please talk to someone now</h2>
   <p>It sounds like you, or someone you care about, may be going through something very painful. You don’t have to handle it alone.</p>
   <ul class="plain">
@@ -23,7 +28,7 @@
   <p>Or go to the nearest emergency department. Ask someone to take you, and don’t drive yourself.</p>
 </section>
 {% elif suggestion %}
-<section class="panel" aria-live="polite">
+<section class="panel suggestion" aria-live="polite">
   <h2>{% if suggestion.specialty %}Consider booking: {{ suggestion.specialty }}{% else %}Consider seeing a family doctor{% endif %}</h2>
   <p>{{ suggestion.reason }}</p>
   {% if suggestion.level == 'soon' %}<p><strong>Try to see a doctor within a day or two.</strong></p>{% endif %}
@@ -32,10 +37,11 @@
 </section>
 {% endif %}
 
-<form method="post" class="narrow">
+<form method="post" class="panel">
   {{ form.csrf_token if form.csrf_token }}
   {{ field(form.symptoms) }}
   <button data-busy="Checking">{{ 'Check again' if suggestion else 'Check symptoms' }}</button>
-  <p class="muted">MediConnect does not keep what you write here.</p>
+  <p class="muted form-note">MediConnect does not keep what you write here.</p>
 </form>
+</div>
 {% endblock %}

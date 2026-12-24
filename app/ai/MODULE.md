@@ -26,7 +26,7 @@ azure-identity==1.27.1    # Azure without an API key
 ### Settings
 | Name | Needed for | Meaning |
 |---|---|---|
-| `AI_BACKEND` | all | `mock` (default, no AI), `oci` or `azure_openai` |
+| `AI_BACKEND` | all | `mock` (default, no AI), `oci`, `oracle_database` or `azure_openai` |
 | `OCI_GENAI_REGION` | oci | Region that receives the request, such as `ap-singapore-1` |
 | `OCI_COMPARTMENT_ID` | oci | OCID of the compartment that is charged |
 | `OCI_GENAI_MODEL` | oci | A model name, such as `openai.gpt-oss-120b`, or a routing profile's OCID |
@@ -45,7 +45,7 @@ It summarizes a made-up note and prints the model, the time taken and the answer
 
 ## Oracle setup, checked against the documentation on 24 December 2026
 - **Osaka runs the model itself.** Oracle [lists `openai.gpt-oss-120b` there on demand](https://docs.oracle.com/en-us/iaas/Content/generative-ai/model-endpoint-regions.htm), so set the region to `ap-osaka-1` and use the model's name. No routing profile is needed, and the note stays in Japan.
-- **Singapore runs no models itself.** Create a [routing profile](https://docs.oracle.com/en-us/iaas/Content/generative-ai/cpu-only-regions.htm) there for `openai.gpt-oss-120b` with a target region such as Frankfurt, and use its OCID as `OCI_GENAI_MODEL`. The note is then processed in that target region, which matters for the PDPA discussion. A profile that lists regions but no model needs `<profile OCID>/<model name>`.
+- **Singapore and Batam run no models themselves.** Create a [routing profile](https://docs.oracle.com/en-us/iaas/Content/generative-ai/cpu-only-regions.htm) there for `openai.gpt-oss-120b` with a target region such as Frankfurt, and use its OCID as `OCI_GENAI_MODEL`. The note is then processed in that target region, which matters for the PDPA discussion. A profile that lists regions but no model needs `<profile OCID>/<model name>`.
 - **Privacy:** Oracle says it [does not keep prompts or answers](https://docs.oracle.com/en-us/iaas/Content/generative-ai/data-handling.htm), and that OpenAI gpt-oss, Meta and Cohere models are not sent to an outside company. Google and xAI models are.
 - **Model choice:** Cohere models use a different request format and will not work here.
 - **Permission without a stored key:** put the container instance in a dynamic group, then allow the group to use the model:
@@ -55,6 +55,17 @@ It summarizes a made-up note and prints the model, the time taken and the answer
   allow dynamic-group <name> to read generative-ai-routing-profile in compartment <compartment>
   ```
   The third line is needed only with a routing profile. The Python SDK's documentation says read access to the profile is required, but the exact policy line was not shown in the pages checked, so confirm it when setting up.
+
+## Inside the Oracle database, for an account without Generative AI
+`AI_BACKEND=oracle_database` uses two parts of the database that come with an Always Free Autonomous Database. Nothing leaves the database, and there is no charge per request.
+- **Symptom check:** a text classifier made with Oracle Machine Learning (support vector machine), trained on the 80 made-up English and Malay sentences in `triage_examples.txt`. When it is less than 40% sure, the keywords decide.
+- **Note summary:** Oracle Text picks the main sentences. Fixed rules always add the first sentence and those about doses, allergies and follow-up. It copies sentences and never writes new ones, so it cannot invent facts, but it can leave something out.
+
+The database account needs `CREATE MINING MODEL` and `CTXAPP`, which `deploy/oracle/database.sql` gives. Build the model once, and again after changing the examples:
+```
+flask --app app ai train
+```
+Checked on a local Oracle Database on 25 December 2026: of 21 new sentences, 18 got the right specialty from the model, 2 more from the keywords, and 1 was wrong ("feeling very sad lately" went to family medicine). That is enough for a prototype, not for real patients.
 
 ## Azure setup, checked against the documentation on 24 December 2026
 - Uses the [v1 Responses API](https://learn.microsoft.com/en-us/azure/foundry/openai/api-version-lifecycle), which needs no API version.

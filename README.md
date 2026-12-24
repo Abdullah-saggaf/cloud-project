@@ -112,6 +112,8 @@ docker run -p 8000:8000 --env-file .env mediconnect
 
 The container keeps nothing on its own disk, so it needs a cloud database. In the `.env` file for the container, set `APP_ENV=production`, `SECRET_KEY` and `DATABASE_URL`, plus `DATABASE_DSN` for Oracle. Files need `STORAGE_BACKEND` and the settings under it. Run `init-db` and `seed` once against that database, from your computer or inside the container. The host's health check can call `/healthz`.
 
+For Oracle Cloud, `deploy/oracle/` has the settings, permissions and scripts.
+
 With `APP_ENV=production`, sign-in works only over HTTPS. Browsers also allow the camera only over HTTPS, or on your own computer.
 
 ## Known limits

@@ -1,4 +1,5 @@
 """Commands for setting up the database: init-db, seed and verify-provider."""
+import uuid
 from datetime import date, timedelta
 
 import click
@@ -14,24 +15,42 @@ from .models import (
     PATIENT,
     PROVIDER,
     Appointment,
+    Clinic,
     ClinicalNote,
     Prescription,
+    StoredFile,
     User,
     create_profile,
 )
-from .scheduling import day_slots, new_meeting_url
+from .scheduling import day_slots
+from .storage import get_storage
 
 bp = Blueprint("commands", __name__, cli_group=None)
 
 # Every person here is made up. example.com is reserved for examples.
+CLINICS = [
+    # name, address, phone, about
+    ("Klinik Seri Melur", "Jalan Contoh 1, Kuantan, Pahang", "09-000 0001",
+     "A neighbourhood clinic for general and skin care, seeing patients by video since 2024."),
+    ("Teluk Heart Centre", "Jalan Contoh 2, George Town, Penang", "04-000 0002",
+     "Heart checks, blood pressure reviews and follow-up after hospital."),
+    ("Klinik Kanak-Kanak Ceria", "Jalan Contoh 3, Shah Alam, Selangor", "03-0000 0003",
+     "Care for children and their parents under one roof."),
+    ("Klinik Tenang", "Jalan Contoh 4, Ipoh, Perak", "05-000 0004", None),
+]
 DOCTORS = [
-    # email name, full name, specialty, clinic, verified
-    ("farah.aziz", "Dr Farah Aziz", "Family medicine", "Klinik Seri Melur, Kuantan", True),
-    ("daniel.wong", "Dr Daniel Wong", "Dermatology", "Klinik Seri Melur, Kuantan", True),
-    ("priya.nair", "Dr Priya Nair", "Cardiology", "Teluk Heart Centre, Penang", True),
-    ("hakim.yusof", "Dr Hakim Yusof", "Paediatrics", "Klinik Kanak-Kanak Ceria, Shah Alam", True),
-    ("mei.chong", "Dr Mei Chong", "Family medicine", "Klinik Kanak-Kanak Ceria, Shah Alam", True),
-    ("omar.said", "Dr Omar Said", "Psychiatry", "Klinik Tenang, Ipoh", False),
+    # email name, full name, specialty, clinic, languages, about, verified
+    ("farah.aziz", "Dr Farah Aziz", "Family medicine", "Klinik Seri Melur", "Malay, English",
+     "Looks after whole families, with a special interest in asthma and diabetes.", True),
+    ("daniel.wong", "Dr Daniel Wong", "Dermatology", "Klinik Seri Melur", "English, Mandarin, Malay",
+     "Treats eczema, acne and other skin conditions in adults and children.", True),
+    ("priya.nair", "Dr Priya Nair", "Cardiology", "Teluk Heart Centre", "English, Tamil, Malay",
+     "Helps people manage blood pressure and heart rhythm problems.", True),
+    ("hakim.yusof", "Dr Hakim Yusof", "Paediatrics", "Klinik Kanak-Kanak Ceria", "Malay, English",
+     "Sees newborns to teenagers, and is happy to answer the small questions too.", True),
+    ("mei.chong", "Dr Mei Chong", "Family medicine", "Klinik Kanak-Kanak Ceria",
+     "English, Cantonese, Malay", "Family doctor for parents and children.", True),
+    ("omar.said", "Dr Omar Said", "Psychiatry", "Klinik Tenang", "Malay, English", None, False),
 ]
 PATIENTS = [
     # email name, full name, date of birth, phone, medical history
@@ -93,11 +112,16 @@ def seed(password):
     if db.session.scalar(db.select(User.id).limit(1)):
         raise click.ClickException("The database already has users, so nothing was added.")
 
+    clinics = {
+        name: Clinic(name=name, address=address, phone=phone, about=about)
+        for name, address, phone, about in CLINICS
+    }
     people = {}
-    for name, full_name, specialty, clinic, verified in DOCTORS:
+    for name, full_name, specialty, clinic, languages, bio, verified in DOCTORS:
         people[name] = add_person(
             name, PROVIDER, password, full_name,
-            specialty=specialty, clinic_name=clinic, verified=verified,
+            specialty=specialty, clinic=clinics[clinic], languages=languages, bio=bio,
+            verified=verified,
         )
     for name, full_name, born, phone, history in PATIENTS:
         people[name] = add_person(
@@ -109,10 +133,9 @@ def seed(password):
         visit = Appointment(
             patient=people[patient],
             provider=people[doctor],
-            starts_at=day_slots(working_day(days))[slot],
+            starts_at=day_slots(people[doctor], working_day(days))[slot],
             status=status,
             reason=reason,
-            meeting_url=new_meeting_url(),
         )
         if status == COMPLETED:
             note, prescriptions = RECORDS[patient, doctor]
@@ -121,6 +144,19 @@ def seed(password):
                 Prescription(medicine=m, dosage=d, instructions=i) for m, d, i in prescriptions
             ]
         db.session.add(visit)
+
+    report = sample_pdf("Peak flow diary, made-up sample", ["Mon 420", "Tue 410", "Wed 390"])
+    file = StoredFile(
+        patient=people["aina.rahman"],
+        uploaded_by=people["aina.rahman"].user,
+        title="Peak flow diary",
+        filename="peak-flow-diary.pdf",
+        content_type="application/pdf",
+        size=len(report),
+        storage_key=f"patients/{uuid.uuid4()}",
+    )
+    get_storage().save(file.storage_key, report, file.content_type)
+    db.session.add(file)
 
     db.session.commit()
     click.echo("Added sample accounts:")
@@ -149,6 +185,31 @@ def add_person(name, role, password, full_name, **details):
     # Save now, because each appointment needs its doctor's id.
     db.session.flush()
     return profile
+
+
+def sample_pdf(title, lines):
+    """A one-page PDF, written by hand to avoid another package."""
+    text = " ".join(f"({line}) Tj 0 -24 Td" for line in [title, *lines])
+    stream = f"BT /F1 14 Tf 60 760 Td {text} ET"
+    objects = [
+        "<< /Type /Catalog /Pages 2 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R "
+        "/Resources << /Font << /F1 5 0 R >> >> >>",
+        f"<< /Length {len(stream)} >>\nstream\n{stream}\nendstream",
+        "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+    ]
+    pdf, offsets = "%PDF-1.4\n", []
+    for number, content in enumerate(objects, 1):
+        offsets.append(len(pdf))
+        pdf += f"{number} 0 obj\n{content}\nendobj\n"
+    table = "".join(f"{offset:010} 00000 n \n" for offset in offsets)
+    size = len(objects) + 1
+    pdf += (
+        f"xref\n0 {size}\n0000000000 65535 f \n{table}"
+        f"trailer << /Size {size} /Root 1 0 R >>\nstartxref\n{len(pdf)}\n%%EOF\n"
+    )
+    return pdf.encode("ascii")
 
 
 def working_day(offset):

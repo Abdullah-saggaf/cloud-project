@@ -1,9 +1,8 @@
 """Working out free times, and saving an appointment into one."""
-import secrets
 from collections import defaultdict
 from datetime import date, datetime, time, timedelta
+from itertools import islice
 
-from flask import current_app
 from flask_wtf import FlaskForm
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
@@ -14,9 +13,7 @@ from .clock import format_time, now
 from .extensions import db
 from .models import CANCELLED, Appointment
 
-# Every clinic keeps the same hours: Monday to Friday, 9 am to 5 pm, closed 1 pm to 2 pm.
 SLOT_LENGTH = timedelta(minutes=30)
-OPENING_HOURS = (9, 10, 11, 12, 14, 15, 16)
 BOOKING_DAYS = 60
 
 
@@ -30,15 +27,19 @@ class AppointmentForm(FlaskForm):
     reason = TextAreaField("Reason for the visit", [Length(max=500)], filters=[clean])
 
 
-def day_slots(day):
-    """All the times on one day, whether taken or not."""
-    if day.weekday() >= 5:
+def day_slots(provider, day):
+    """All the times the doctor works on one day, whether taken or not."""
+    if any(day_off.day == day for day_off in provider.days_off):
         return []
-    return [
-        datetime.combine(day, time(hour)) + half * SLOT_LENGTH
-        for hour in OPENING_HOURS
-        for half in (0, 1)
-    ]
+    midnight = datetime.combine(day, time())
+    slots = []
+    for hours in provider.hours:
+        if hours.weekday == day.weekday():
+            slot = midnight + timedelta(minutes=hours.starts)
+            while slot + SLOT_LENGTH <= midnight + timedelta(minutes=hours.ends):
+                slots.append(slot)
+                slot += SLOT_LENGTH
+    return slots
 
 
 def last_booking_day():
@@ -62,14 +63,16 @@ def taken_times(provider_ids, start, end):
 
 
 def free_slots(provider, day, moving=None):
-    """Free times on a day. When moving an appointment, its own time counts as free."""
+    """Free times on a day. When moving an appointment, its own time counts as free,
+    even if the doctor no longer works then."""
     if not now().date() <= day <= last_booking_day():
         return []
     start = datetime.combine(day, time())
     taken = taken_times([provider.id], start, start + timedelta(days=1))[provider.id]
-    if moving:
-        taken.discard(moving.starts_at)
-    return [slot for slot in day_slots(day) if slot > now() and slot not in taken]
+    slots = set(day_slots(provider, day)) - taken
+    if moving and moving.starts_at.date() == day:
+        slots.add(moving.starts_at)
+    return sorted(slot for slot in slots if slot > now())
 
 
 def next_free_slots(providers, count=3):
@@ -78,10 +81,12 @@ def next_free_slots(providers, count=3):
     days = [today + timedelta(days=n) for n in range(15)]
     start = datetime.combine(today, time())
     taken = taken_times([p.id for p in providers], start, start + timedelta(days=15))
-    upcoming = [slot for day in days for slot in day_slots(day) if slot > now()]
-    return {
-        p.id: [slot for slot in upcoming if slot not in taken[p.id]][:count] for p in providers
-    }
+    free = {}
+    for provider in providers:
+        slots = (slot for day in days for slot in day_slots(provider, day))
+        open_slots = (slot for slot in slots if slot > now() and slot not in taken[provider.id])
+        free[provider.id] = list(islice(open_slots, count))
+    return free
 
 
 def requested_day(text, provider, default=None):
@@ -103,12 +108,6 @@ def slot_choices(slots):
 def chosen_slot(form, slots):
     """The form only accepts a listed time, so this always finds one."""
     return next(slot for slot in slots if slot.isoformat() == form.starts_at.data)
-
-
-def new_meeting_url():
-    """A video room with a name that cannot be guessed."""
-    base = current_app.config["MEETING_BASE_URL"].rstrip("/")
-    return f"{base}/mediconnect-{secrets.token_urlsafe(16)}"
 
 
 def save_appointment(appointment):

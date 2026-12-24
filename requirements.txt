@@ -13,7 +13,8 @@ gunicorn==27.0.1
 oracledb==26.2.0
 pymssql==2.4.8
 
-# AI services. Once the cloud is chosen, delete the other one to make the image smaller.
+# Cloud services for AI and file storage. Once the cloud is chosen, delete the other one to make the image smaller.
 oci==2.195.1
 openai==3.76.1
 azure-identity==1.27.1
+azure-storage-blob==12.31.1

@@ -16,7 +16,7 @@
 
 <div class="actions">
   {% if appointment.status == 'booked' %}
-  {% if appointment.meeting_url %}<a class="button" href="{{ appointment.meeting_url }}" target="_blank" rel="noopener noreferrer">Start video call</a>{% endif %}
+  <a class="button" href="{{ url_for('consultation.room', appointment_id=appointment.id) }}">Go to video room</a>
   {{ post_button(url_for('provider.complete_appointment', appointment_id=appointment.id), 'Mark completed') }}
   <a class="button secondary" href="{{ url_for('provider.edit_appointment', appointment_id=appointment.id) }}">Change appointment</a>
   {% if not note and not appointment.prescriptions %}

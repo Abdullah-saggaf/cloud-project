@@ -21,7 +21,6 @@ def test_patient_books(client_for, people, free_time):
     assert "Headache" in response.text
     assert (saved.starts_at, saved.status, saved.reason) == (slot, BOOKED, "Headache")
     assert saved.patient.full_name == "Aina Rahman"
-    assert saved.meeting_url.startswith("https://")
 
 
 def test_taken_time_cannot_be_booked(client_for, people, appointment):
@@ -63,7 +62,7 @@ def test_patient_reads_appointment(client_for, appointment):
     client = client_for("aina")
     assert "Dr Lim" in client.get("/patient/").text
     page = client.get(f"/patient/appointments/{appointment.id}").text
-    assert "Chest pain" in page and "https://meet.example/room" in page
+    assert "Chest pain" in page and f"/consultation/{appointment.id}" in page
 
 
 def test_patient_reschedules(client_for, appointment, free_time):
@@ -121,14 +120,14 @@ def test_provider_books_follow_up(client_for, people, appointment, free_time):
     assert follow_up.starts_at == slot
 
 
-@pytest.mark.parametrize("link, saved", [("https://new.example/x", True), ("javascript:alert(1)", False)])
-def test_provider_edits_video_link(client_for, appointment, link, saved):
+def test_provider_reschedules(client_for, appointment, free_time):
+    new = free_time("lim", 3)
     client_for("lim").post(
-        f"/provider/appointments/{appointment.id}/edit",
-        data={"starts_at": appointment.starts_at.isoformat(), "meeting_url": link},
+        f"/provider/appointments/{appointment.id}/edit?day={new:%Y-%m-%d}",
+        data={"starts_at": new.isoformat()},
     )
     db.session.refresh(appointment)
-    assert (appointment.meeting_url == link) is saved
+    assert appointment.starts_at == new
 
 
 def test_provider_completes(client_for, appointment):

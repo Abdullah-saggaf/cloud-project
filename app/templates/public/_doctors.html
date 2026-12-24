@@ -1,0 +1,19 @@
+{# Doctors with their next free times. Needs `doctors` and `free`. #}
+<ul class="doctors">
+  {% for doctor in doctors %}
+  <li>
+    <div>
+      <h3><a href="{{ url_for('public.doctor', provider_id=doctor.id) }}">{{ doctor.full_name }}</a></h3>
+      <p class="muted">{{ doctor.specialty }}</p>
+    </div>
+    <div class="slots">
+      {% for slot in free[doctor.id] %}
+      <a class="slot" href="{{ url_for('patient.book', provider_id=doctor.id, day=slot.date(), time=slot.isoformat()) }}"
+         aria-label="Book {{ doctor.full_name }}, {{ slot|date }}, {{ slot|time }}"><span>{{ slot.strftime('%a') }} {{ slot.day }} {{ slot.strftime('%b') }}</span>{{ slot|time }}</a>
+      {% else %}
+      <p class="muted">No free times in the next two weeks</p>
+      {% endfor %}
+    </div>
+  </li>
+  {% endfor %}
+</ul>

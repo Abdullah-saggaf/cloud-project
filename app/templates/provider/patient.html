@@ -13,6 +13,7 @@
 </dl>
 <h2>Medical history</h2>
 <p class="prewrap">{{ patient.medical_history or 'The patient has not added any medical history.' }}</p>
+{% include "files/_files.html" %}
 <h2>Appointments with you</h2>
 {{ appointment_list(appointments, 'provider.appointment') }}
 {% endblock %}

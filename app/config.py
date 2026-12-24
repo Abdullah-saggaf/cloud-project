@@ -3,9 +3,9 @@ import os
 
 from dotenv import load_dotenv
 
-# Variables with these prefixes belong to the login and AI modules.
+# Variables with these prefixes belong to one module, such as login, AI or file storage.
 # They are copied into app.config under the same name.
-MODULE_PREFIXES = ("AUTH_", "OIDC_", "AI_", "OCI_", "AZURE_OPENAI_")
+MODULE_PREFIXES = ("AUTH_", "OIDC_", "AI_", "OCI_", "AZURE_", "STORAGE_", "TURN_")
 
 
 def load_settings():
@@ -19,12 +19,14 @@ def load_settings():
         SQLALCHEMY_DATABASE_URI=env.get("DATABASE_URL")
         or (None if production else "sqlite:///mediconnect.db"),
         SQLALCHEMY_ENGINE_OPTIONS=engine_options(env.get("DATABASE_DSN")),
-        MEETING_BASE_URL=env.get("MEETING_BASE_URL") or "https://meet.jit.si",
+        # Tells each browser its own public address, so a video call can connect directly.
+        STUN_URL=env.get("STUN_URL") or "stun:stun.l.google.com:19302",
         # The session cookie: not readable by JavaScript, HTTPS only in production.
         SESSION_COOKIE_HTTPONLY=True,
         SESSION_COOKIE_SAMESITE="Lax",
         SESSION_COOKIE_SECURE=production,
-        MAX_CONTENT_LENGTH=1024 * 1024,
+        MAX_CONTENT_LENGTH=11 * 1024 * 1024,  # a 10 MB file and its form
+        PRODUCTION=production,
     )
     return settings
 

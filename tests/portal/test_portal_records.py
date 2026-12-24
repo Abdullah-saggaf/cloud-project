@@ -103,6 +103,19 @@ def test_patient_deletes_account_and_records(client_for, appointment):
     assert client.get("/patient/").status_code == 302
 
 
+def test_changing_clinic_needs_a_new_check(client_for, people):
+    """A new clinic or specialty has to be checked again before patients can book."""
+    client = client_for("lim")
+    data = {"full_name": "Dr Lim", "specialty": "Cardiology", "clinic_name": "klinik melur", "bio": "Hello"}
+    client.post("/provider/profile", data=data)
+    profile = people["lim"].provider
+    db.session.refresh(profile)
+    assert profile.verified and profile.bio == "Hello"
+    client.post("/provider/profile", data={**data, "clinic_name": "Klinik Lain"})
+    db.session.refresh(profile)
+    assert not profile.verified
+
+
 def test_provider_updates_profile(client_for, people):
     client_for("lim").post(
         "/provider/profile",

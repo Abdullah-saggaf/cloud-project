@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% from "_macros.html" import field %}
+{% block title %}Symptom check{% endblock %}
+{% block content %}
+<h1>Symptom check</h1>
+<p class="lede">Describe what is wrong and see which kind of doctor to book. This is not a diagnosis. In an emergency, call 999.</p>
+
+{% if suggestion and suggestion.level == 'crisis' %}
+<section class="alert-urgent" role="alert">
+  <h2>Please talk to someone now</h2>
+  <p>It sounds like you, or someone you care about, may be going through something very painful. You don’t have to handle it alone.</p>
+  <ul class="plain">
+    <li><strong>Befrienders KL</strong>: <a href="tel:+60376272929">03-7627 2929</a>, free and confidential, 24 hours a day</li>
+    <li><strong>Talian HEAL</strong>: <a href="tel:15555">15555</a>, 8 am to midnight every day</li>
+    <li><strong>In immediate danger</strong>: call <a href="tel:999">999</a>, or go to the nearest emergency department</li>
+  </ul>
+</section>
+{% elif suggestion and suggestion.level == 'emergency' %}
+<section class="alert-urgent" role="alert">
+  <h2>Get urgent help now</h2>
+  <p>What you wrote may be a sign of an emergency. Don’t wait for a video appointment.</p>
+  <p><a class="button" href="tel:999">Call 999</a></p>
+  <p>Or go to the nearest emergency department. Ask someone to take you, and don’t drive yourself.</p>
+</section>
+{% elif suggestion %}
+<section class="panel" aria-live="polite">
+  <h2>{% if suggestion.specialty %}Consider booking: {{ suggestion.specialty }}{% else %}Consider seeing a family doctor{% endif %}</h2>
+  <p>{{ suggestion.reason }}</p>
+  {% if suggestion.level == 'soon' %}<p><strong>Try to see a doctor within a day or two.</strong></p>{% endif %}
+  <p class="muted">{% if suggestion.source == 'ai' %}Suggested by AI, which can be wrong.{% else %}Suggested by matching words in what you wrote. No AI was used.{% endif %} This is not a diagnosis. If you get worse, call 999 or go to an emergency department.</p>
+  {% if doctors %}{% include "public/_doctors.html" %}{% else %}<p><a href="{{ url_for('public.home') }}">See every doctor</a></p>{% endif %}
+</section>
+{% endif %}
+
+<form method="post" class="narrow">
+  {{ form.csrf_token if form.csrf_token }}
+  {{ field(form.symptoms) }}
+  <button>{{ 'Check again' if suggestion else 'Check symptoms' }}</button>
+  <p class="muted">MediConnect does not keep what you write here.</p>
+</form>
+{% endblock %}

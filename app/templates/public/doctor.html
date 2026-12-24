@@ -2,7 +2,9 @@
 {% block title %}{{ provider.full_name }}{% endblock %}
 {% block content %}
 <h1>{{ provider.full_name }}</h1>
-<p>{{ provider.specialty }} at {{ provider.clinic_name }}. This clinic is verified by MediConnect.</p>
+<p>{{ provider.specialty }} at <a href="{{ url_for('public.clinic', clinic_id=provider.clinic_id) }}">{{ provider.clinic_name }}</a>. Verified by MediConnect.</p>
+{% if provider.bio %}<p class="prewrap">{{ provider.bio }}</p>{% endif %}
+{% if provider.languages %}<p>Speaks {{ provider.languages }}</p>{% endif %}
 <h2>Next free times</h2>
 <div class="slots">
   {% for slot in slots %}

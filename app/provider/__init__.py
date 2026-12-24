@@ -2,10 +2,10 @@
 from flask import Blueprint, flash, redirect, render_template, request, url_for
 from flask_login import logout_user
 from flask_wtf import FlaskForm
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import joinedload
 from wtforms import StringField, TextAreaField
-from wtforms.validators import DataRequired, Length, Regexp
+from wtforms.validators import DataRequired, Length
 
 from ..auth import current_user, roles_required
 from ..clock import now
@@ -15,6 +15,7 @@ from ..models import (
     CANCELLED,
     COMPLETED,
     Appointment,
+    Clinic,
     ClinicalNote,
     PatientProfile,
     Prescription,
@@ -25,7 +26,6 @@ from ..scheduling import (
     clean,
     free_slots,
     last_booking_day,
-    new_meeting_url,
     requested_day,
     save_appointment,
     slot_choices,
@@ -38,18 +38,6 @@ bp = Blueprint("provider", __name__, url_prefix="/provider")
 @roles_required("provider")
 def providers_only():
     """Runs before every page in this file, so no page can be left unprotected."""
-
-
-class ScheduleForm(AppointmentForm):
-    meeting_url = StringField(
-        "Video link",
-        [
-            DataRequired("Enter the video link."),
-            Length(max=500),
-            Regexp(r"^https://\S+$", message="Enter a link that starts with https://"),
-        ],
-        filters=[clean],
-    )
 
 
 class NoteForm(FlaskForm):
@@ -83,6 +71,10 @@ class ProfileForm(FlaskForm):
     clinic_name = StringField(
         "Clinic", [DataRequired("Enter your clinic's name."), Length(max=120)], filters=[clean]
     )
+    languages = StringField(
+        "Languages", [Length(max=120)], filters=[clean], description="Such as Malay, English, Tamil"
+    )
+    bio = TextAreaField("About you", [Length(max=1000)], filters=[clean])
 
 
 def own_appointments():
@@ -148,7 +140,6 @@ def book(patient_id):
             starts_at=chosen_slot(form, slots),
             status=BOOKED,
             reason=form.reason.data,
-            meeting_url=new_meeting_url(),
         )
         if save_appointment(appointment):
             flash("Appointment booked.", "success")
@@ -186,10 +177,9 @@ def edit_appointment(appointment_id):
     provider = current_user.provider
     current_day = max(appointment.starts_at.date(), now().date())
     day = requested_day(request.args.get("day"), provider, default=current_day)
-    form = ScheduleForm(
+    form = AppointmentForm(
         starts_at=appointment.starts_at.isoformat(),
         reason=appointment.reason,
-        meeting_url=appointment.meeting_url,
     )
     slots = free_slots(provider, day, moving=appointment)
     form.starts_at.choices = slot_choices(slots)
@@ -197,7 +187,6 @@ def edit_appointment(appointment_id):
     if form.validate_on_submit():
         appointment.starts_at = chosen_slot(form, slots)
         appointment.reason = form.reason.data
-        appointment.meeting_url = form.meeting_url.data
         if save_appointment(appointment):
             flash("Appointment updated.", "success")
             return back_to(appointment_id)
@@ -219,6 +208,7 @@ def complete_appointment(appointment_id):
     appointment = get_own_appointment(appointment_id)
     if appointment.status == BOOKED:
         appointment.status = COMPLETED
+        appointment.signals.clear()
         db.session.commit()
         flash("Appointment completed. The patient can now read the note and prescriptions.", "success")
     else:
@@ -235,6 +225,7 @@ def cancel_appointment(appointment_id):
         flash("This appointment has a note or prescription. Mark it completed instead.", "error")
     else:
         appointment.status = CANCELLED
+        appointment.signals.clear()
         db.session.commit()
         flash("Appointment cancelled.", "success")
     return back_to(appointment_id)
@@ -373,13 +364,29 @@ def profile():
     profile = current_user.provider
     form = ProfileForm(obj=profile)
     if form.validate_on_submit():
+        clinic = find_or_create_clinic(form.clinic_name.data)
+        if (clinic, form.specialty.data) != (profile.clinic, profile.specialty):
+            # MediConnect checked the old details, so patients cannot rely on the new ones yet.
+            profile.verified = False
+        profile.clinic = clinic
         profile.full_name = form.full_name.data
         profile.specialty = form.specialty.data
-        profile.clinic_name = form.clinic_name.data
+        profile.languages = form.languages.data
+        profile.bio = form.bio.data
         db.session.commit()
-        flash("Your clinic profile is saved.", "success")
+        flash("Your profile is saved.", "success")
         return redirect(url_for(".profile"))
-    return render_template("provider/profile.html", form=form, profile=profile)
+    return render_template(
+        "provider/profile.html",
+        form=form,
+        profile=profile,
+        clinics=db.session.scalars(select(Clinic.name).order_by(Clinic.name)).all(),
+    )
+
+
+def find_or_create_clinic(name):
+    clinic = db.session.scalar(select(Clinic).where(func.lower(Clinic.name) == name.lower()))
+    return clinic or Clinic(name=name)
 
 
 @bp.route("/profile/delete", methods=["GET", "POST"])

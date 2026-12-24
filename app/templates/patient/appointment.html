@@ -14,8 +14,8 @@
 {% if appointment.reason %}<h2>Reason for the visit</h2><p class="prewrap">{{ appointment.reason }}</p>{% endif %}
 
 <div class="actions">
-  {% if appointment.status == 'booked' and appointment.meeting_url %}
-  <a class="button" href="{{ appointment.meeting_url }}" target="_blank" rel="noopener noreferrer">Join video call</a>
+  {% if appointment.status == 'booked' %}
+  <a class="button" href="{{ url_for('consultation.room', appointment_id=appointment.id) }}">Go to video room</a>
   {% endif %}
   {% if can_change %}
   <a class="button secondary" href="{{ url_for('patient.edit_appointment', appointment_id=appointment.id) }}">Change appointment</a>

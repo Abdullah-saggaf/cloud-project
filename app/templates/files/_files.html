@@ -1,0 +1,38 @@
+{# A patient's files. Needs `patient`, a patient profile the viewer is allowed to see. #}
+<section class="panel" aria-labelledby="files-title">
+  <h2 id="files-title">Files</h2>
+  {% if patient.files %}
+  <ul class="files">
+    {% for file in patient.files %}
+    <li>
+      <div>
+        <a href="{{ url_for('files.download', file_id=file.id) }}"{% if file.content_type.startswith('image/') %} target="_blank" rel="noopener"{% endif %}>{{ file.title }}</a>
+        <p class="muted">{{ 'PDF' if file.content_type == 'application/pdf' else 'Image' }}, {{ file.size|filesizeformat }}. Added {{ file.created_at|date }}
+          {%- if file.uploaded_by %} by {{ 'you' if file.uploaded_by_id == current_user.id else file.uploaded_by.profile.full_name }}{% endif %}.</p>
+      </div>
+      {% if file.uploaded_by_id == current_user.id %}
+      <form method="post" action="{{ url_for('files.delete', file_id=file.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="link">Delete<span class="sr-only"> {{ file.title }}</span></button>
+      </form>
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p>No files yet. Add test results, referral letters or photos here.</p>
+  {% endif %}
+  <form method="post" action="{{ url_for('files.upload', patient_id=patient.id) }}" enctype="multipart/form-data">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="field">
+      <label for="file-title">Name for the file</label>
+      <input id="file-title" name="title" maxlength="120" placeholder="Blood test, March">
+    </div>
+    <label class="upload">
+      <span>Choose a file</span>
+      <span class="hint">PDF, JPEG or PNG, up to 10 MB</span>
+      <input type="file" name="file" accept=".pdf,.jpg,.jpeg,.png" required>
+    </label>
+    <div class="actions"><button class="secondary">Add file</button></div>
+  </form>
+</section>

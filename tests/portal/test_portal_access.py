@@ -5,7 +5,8 @@ from app.extensions import db
 from app.models import CANCELLED, ClinicalNote, Prescription
 
 PATIENT_PAGES = ["/patient/", "/patient/records", "/patient/profile", "/patient/profile/delete"]
-PROVIDER_PAGES = ["/provider/", "/provider/patients", "/provider/profile", "/provider/profile/delete"]
+PROVIDER_PAGES = ["/provider/", "/provider/patients", "/provider/profile", "/provider/profile/delete",
+                  "/provider/hours", "/provider/clinic"]
 
 
 @pytest.mark.parametrize("path", PATIENT_PAGES + PROVIDER_PAGES)
@@ -32,7 +33,7 @@ def test_every_portal_route_refuses_the_wrong_role(app, client_for, appointment)
     checked = 0
     for rule in app.url_map.iter_rules():
         portal = rule.endpoint.split(".")[0]
-        if portal not in ("patient", "provider"):
+        if portal not in ("patient", "provider", "practice"):
             continue
         with app.test_request_context():
             path = app.url_for(rule.endpoint, **{name: 1 for name in rule.arguments})
@@ -40,7 +41,7 @@ def test_every_portal_route_refuses_the_wrong_role(app, client_for, appointment)
         for method in rule.methods & {"GET", "POST"}:
             assert client.open(path, method=method).status_code == 403, (method, path)
             checked += 1
-    assert checked > 25
+    assert checked > 32
 
 
 @pytest.mark.parametrize(

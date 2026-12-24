@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% from "_macros.html" import field, post_button with context %}
+{% block title %}Hours{% endblock %}
+{% macro time_select(kind, day, n, name) %}
+{% set value = week[day * 2 + n][0 if kind == 'start' else 1] %}
+<select name="{{ kind }}-{{ day }}-{{ n }}" aria-label="{{ name }}, {{ 'first' if n == 0 else 'second' }} time, {{ kind }}">
+  <option value="">Closed</option>
+  {% for minutes in choices %}
+  <option value="{{ minutes }}" {{ 'selected' if minutes == value }}>{{ minutes // 60 % 12 or 12 }}:{{ '%02d' % (minutes % 60) }} {{ 'am' if minutes < 720 else 'pm' }}</option>
+  {% endfor %}
+</select>
+{% endmacro %}
+{% block content %}
+<h1>Hours</h1>
+<p class="lede">Patients can book 30-minute appointments during these hours, up to 60 days ahead.</p>
+{% for problem in problems %}<p class="flash flash-error" role="alert">{{ problem }}</p>{% endfor %}
+
+<section class="panel">
+  <h2>Every week</h2>
+  <form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="table-scroll">
+      <table class="hours">
+        <thead><tr><th scope="col">Day</th><th scope="col">From</th><th scope="col">To</th><th scope="col">And from</th><th scope="col">To</th></tr></thead>
+        <tbody>
+          {% for name in weekdays %}
+          {% set day = loop.index0 %}
+          <tr>
+            <th scope="row">{{ name }}</th>
+            {% for n in range(2) %}
+            <td>{{ time_select('start', day, n, name) }}</td>
+            <td>{{ time_select('end', day, n, name) }}</td>
+            {% endfor %}
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="actions"><button>Save hours</button></div>
+  </form>
+</section>
+
+<section class="panel">
+  <h2>Days off</h2>
+  {% if days_off %}
+  <ul class="plain">
+    {% for d in days_off %}
+    <li>{{ d.day|date }} {{ post_button(url_for('practice.delete_day_off', day_off_id=d.id), 'Remove', 'link') }}</li>
+    {% endfor %}
+  </ul>
+  {% else %}<p>No days off planned.</p>{% endif %}
+  <form method="post" action="{{ url_for('practice.add_day_off') }}" class="narrow">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {{ field(day_off_form.day) }}
+    <button class="secondary">Add day off</button>
+  </form>
+</section>
+{% endblock %}

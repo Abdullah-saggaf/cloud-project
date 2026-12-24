@@ -7,22 +7,24 @@ from sqlalchemy.orm import joinedload
 from wtforms import DateField, StringField, TextAreaField
 from wtforms.validators import DataRequired, Length, Optional, ValidationError
 
+from ..ai.assistant import SuggestionError, suggest_for
 from ..auth import current_user, roles_required
 from ..clock import now
 from ..extensions import db
 from ..models import BOOKED, CANCELLED, COMPLETED, Appointment, ProviderProfile
-from ..public import listed_providers
+from ..public import listed_providers, listed_specialties
 from ..scheduling import (
     AppointmentForm,
     chosen_slot,
     clean,
     free_slots,
     last_booking_day,
-    new_meeting_url,
+    next_free_slots,
     requested_day,
     save_appointment,
     slot_choices,
 )
+from ..storage import delete_contents
 
 bp = Blueprint("patient", __name__, url_prefix="/patient")
 
@@ -50,6 +52,18 @@ class ProfileForm(FlaskForm):
     def validate_date_of_birth(self, field):
         if field.data and field.data > now().date():
             raise ValidationError("Enter a date in the past.")
+
+
+class SymptomForm(FlaskForm):
+    symptoms = TextAreaField(
+        "What is bothering you?",
+        [
+            DataRequired("Describe your symptoms first."),
+            Length(min=10, max=2000, message="Write between 10 and 2,000 characters."),
+        ],
+        filters=[clean],
+        description="Say what you feel, where, and since when. Leave out your name and IC number.",
+    )
 
 
 def own_appointments():
@@ -96,7 +110,6 @@ def book(provider_id):
             starts_at=chosen_slot(form, slots),
             status=BOOKED,
             reason=form.reason.data,
-            meeting_url=new_meeting_url(),
         )
         if save_appointment(appointment):
             flash("Appointment booked.", "success")
@@ -158,6 +171,7 @@ def cancel_appointment(appointment_id):
         flash("This appointment can no longer be cancelled.", "error")
     else:
         appointment.status = CANCELLED
+        appointment.signals.clear()
         db.session.commit()
         flash("Appointment cancelled.", "success")
     return redirect(url_for(".appointment", appointment_id=appointment_id))
@@ -187,7 +201,10 @@ def records():
         .order_by(Appointment.starts_at.desc())
     ).all()
     return render_template(
-        "patient/records.html", profile=current_user.patient, appointments=completed
+        "patient/records.html",
+        profile=current_user.patient,
+        patient=current_user.patient,
+        appointments=completed,
     )
 
 
@@ -212,7 +229,35 @@ def delete_profile():
         return render_template("patient/delete.html")
     user = current_user._get_current_object()
     logout_user()
+    keys = [file.storage_key for file in user.patient.files]
     db.session.delete(user)
     db.session.commit()
+    delete_contents(keys)
     flash("Your account and records are deleted.", "success")
     return redirect(url_for("public.home"))
+
+
+# --- Symptom assistant ----------------------------------------------------
+
+
+@bp.route("/assistant", methods=["GET", "POST"])
+def assistant():
+    """Suggests a kind of doctor. The answer is shown once and never stored."""
+    form = SymptomForm()
+    suggestion, doctors, free = None, [], {}
+    if form.validate_on_submit():
+        try:
+            suggestion = suggest_for(current_user, form.symptoms.data, listed_specialties())
+        except SuggestionError as error:
+            flash(str(error), "error")
+    if suggestion and suggestion.specialty:
+        doctors = db.session.scalars(
+            listed_providers()
+            .where(ProviderProfile.specialty == suggestion.specialty)
+            .order_by(ProviderProfile.full_name)
+            .limit(5)
+        ).all()
+        free = next_free_slots(doctors)
+    return render_template(
+        "patient/assistant.html", form=form, suggestion=suggestion, doctors=doctors, free=free
+    )

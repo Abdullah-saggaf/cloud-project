@@ -6,6 +6,7 @@
 <h2>Medical history</h2>
 <p class="prewrap">{{ profile.medical_history or 'You have not added any medical history.' }}</p>
 <p><a href="{{ url_for('patient.profile') }}">Edit medical history</a></p>
+{% include "files/_files.html" %}
 <h2>Past visits</h2>
 {% for a in appointments %}
 <article class="visit">

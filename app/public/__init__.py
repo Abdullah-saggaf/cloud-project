@@ -1,11 +1,11 @@
 """Pages anyone can see: the doctor directory and each doctor's page."""
 from itertools import groupby
 
-from flask import Blueprint, render_template, request
+from flask import Blueprint, abort, render_template, request
 from sqlalchemy import or_, select
 
 from ..extensions import db
-from ..models import ProviderProfile
+from ..models import Clinic, ProviderProfile
 from ..scheduling import next_free_slots
 
 bp = Blueprint("public", __name__)
@@ -13,11 +13,17 @@ bp = Blueprint("public", __name__)
 
 def listed_providers():
     """Only verified providers with a complete profile are shown."""
-    return select(ProviderProfile).where(
+    return select(ProviderProfile).join(ProviderProfile.clinic).where(
         ProviderProfile.verified,
-        ProviderProfile.clinic_name.is_not(None),
         ProviderProfile.specialty.is_not(None),
     )
+
+
+def listed_specialties():
+    return db.session.scalars(
+        listed_providers().with_only_columns(ProviderProfile.specialty).distinct()
+        .order_by(ProviderProfile.specialty)
+    ).all()
 
 
 @bp.get("/")
@@ -26,12 +32,11 @@ def home():
     specialty = request.args.get("specialty", "")
 
     query = listed_providers()
-    specialties = sorted({p.specialty for p in db.session.scalars(query)})
     if search:
         query = query.where(
             or_(
                 ProviderProfile.full_name.icontains(search, autoescape=True),
-                ProviderProfile.clinic_name.icontains(search, autoescape=True),
+                Clinic.name.icontains(search, autoescape=True),
                 ProviderProfile.specialty.icontains(search, autoescape=True),
             )
         )
@@ -39,16 +44,16 @@ def home():
         query = query.where(ProviderProfile.specialty == specialty)
 
     providers = db.session.scalars(
-        query.order_by(ProviderProfile.clinic_name, ProviderProfile.full_name)
+        query.order_by(Clinic.name, ProviderProfile.full_name)
     ).all()
     clinics = [
-        (name, list(doctors)) for name, doctors in groupby(providers, key=lambda p: p.clinic_name)
+        (clinic, list(doctors)) for clinic, doctors in groupby(providers, key=lambda p: p.clinic)
     ]
     return render_template(
         "public/home.html",
         clinics=clinics,
         free=next_free_slots(providers),
-        specialties=specialties,
+        specialties=listed_specialties(),
         search=search,
         specialty=specialty,
     )
@@ -61,6 +66,21 @@ def doctor(provider_id):
         "public/doctor.html",
         provider=provider,
         slots=next_free_slots([provider], count=8)[provider.id],
+    )
+
+
+@bp.get("/clinics/<int:clinic_id>")
+def clinic(clinic_id):
+    clinic = db.get_or_404(Clinic, clinic_id)
+    doctors = db.session.scalars(
+        listed_providers()
+        .where(ProviderProfile.clinic_id == clinic_id)
+        .order_by(ProviderProfile.full_name)
+    ).all()
+    if not doctors:
+        abort(404)  # nobody at this clinic has been verified
+    return render_template(
+        "public/clinic.html", clinic=clinic, doctors=doctors, free=next_free_slots(doctors)
     )
 
 

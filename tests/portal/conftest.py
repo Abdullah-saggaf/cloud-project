@@ -10,12 +10,12 @@ from flask import g
 
 from app import create_app
 from app.extensions import db
-from app.models import Appointment, User, create_profile
+from app.models import Appointment, Clinic, User, create_profile
 from app.scheduling import next_free_slots
 
 
 @pytest.fixture
-def app():
+def app(tmp_path):
     app = create_app(
         {
             "TESTING": True,
@@ -23,6 +23,8 @@ def app():
             "SQLALCHEMY_DATABASE_URI": os.environ.get("TEST_DATABASE_URL", "sqlite://"),
             "SQLALCHEMY_ENGINE_OPTIONS": {},
             "WTF_CSRF_ENABLED": False,
+            "STORAGE_BACKEND": "local",
+            "STORAGE_LOCAL_PATH": str(tmp_path),
         }
     )
 
@@ -51,7 +53,8 @@ def add_user(email, role, name, **details):
 
 @pytest.fixture
 def people(app):
-    doctor = {"specialty": "Cardiology", "clinic_name": "Klinik Melur", "verified": True}
+    clinic = Clinic(name="Klinik Melur")
+    doctor = {"specialty": "Cardiology", "clinic": clinic, "verified": True}
     return {
         "aina": add_user("aina@example.com", "patient", "Aina Rahman", medical_history="Asthma"),
         "ben": add_user("ben@example.com", "patient", "Ben Tan"),
@@ -93,7 +96,6 @@ def appointment(people, free_time):
         provider=people["lim"].provider,
         starts_at=free_time("lim"),
         reason="Chest pain",
-        meeting_url="https://meet.example/room",
     )
     db.session.add(appointment)
     db.session.commit()

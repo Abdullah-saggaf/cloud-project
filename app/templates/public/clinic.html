@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}{{ clinic.name }}{% endblock %}
+{% block content %}
+<h1>{{ clinic.name }}</h1>
+{% if clinic.about %}<p class="lede prewrap">{{ clinic.about }}</p>{% endif %}
+{% if clinic.address or clinic.phone %}
+<dl>
+  {% if clinic.address %}<dt>Address</dt><dd>{{ clinic.address }}</dd>{% endif %}
+  {% if clinic.phone %}<dt>Phone</dt><dd>{{ clinic.phone }}</dd>{% endif %}
+</dl>
+{% endif %}
+<section class="panel">
+  <h2>Doctors</h2>
+  {% include "public/_doctors.html" %}
+</section>
+{% endblock %}

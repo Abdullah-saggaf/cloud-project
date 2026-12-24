@@ -8,7 +8,6 @@
   <p>Patient: {{ patient.full_name }}</p>
   {% call slot_picker(form, day, last_day) %}
   {{ field(form.reason) }}
-  {% if form.meeting_url %}{{ field(form.meeting_url) }}{% endif %}
   <div class="actions">
     <button>{{ 'Save changes' if appointment else 'Book appointment' }}</button>
     {% if appointment %}<a href="{{ url_for('provider.appointment', appointment_id=appointment.id) }}">Keep it as it is</a>{% endif %}

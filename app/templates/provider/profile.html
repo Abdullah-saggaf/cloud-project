@@ -1,13 +1,21 @@
 {% extends "base.html" %}
 {% from "_macros.html" import field %}
-{% block title %}Clinic profile{% endblock %}
+{% block title %}Your profile{% endblock %}
 {% block content %}
 <div class="narrow">
-  <h1>Clinic profile</h1>
+  <h1>Your profile</h1>
   <p>{% if profile.verified %}Your clinic is verified. Patients can find and book you.{% else %}Your clinic is not verified yet, so patients can’t find you.{% endif %}</p>
   <form method="post">
     {{ form.csrf_token if form.csrf_token }}
-    {{ field(form.full_name) }}{{ field(form.specialty) }}{{ field(form.clinic_name) }}
+    {{ field(form.full_name) }}{{ field(form.specialty) }}
+    <div class="field">
+      <label for="clinic_name">Clinic</label>
+      <span class="hint" id="clinic-hint">Pick your clinic, or type the name of a new one. A new clinic or specialty is checked before patients can book you.</span>
+      {% for error in form.clinic_name.errors %}<span class="error">{{ error }}</span>{% endfor %}
+      {{ form.clinic_name(list='clinics', autocomplete='off', **{'aria-describedby': 'clinic-hint'}) }}
+      <datalist id="clinics">{% for name in clinics %}<option value="{{ name }}"></option>{% endfor %}</datalist>
+    </div>
+    {{ field(form.languages) }}{{ field(form.bio) }}
     <button>Save changes</button>
   </form>
   <h2>Delete your account</h2>

@@ -59,7 +59,8 @@ It summarizes a made-up note and prints the model, the time taken and the answer
 ## Inside the Oracle database, for an account without Generative AI
 `AI_BACKEND=oracle_database` uses two parts of the database that come with an Always Free Autonomous Database. Nothing leaves the database, and there is no charge per request.
 - **Symptom check:** a text classifier made with Oracle Machine Learning (support vector machine), trained on the 80 made-up English and Malay sentences in `triage_examples.txt`. When it is less than 40% sure, the keywords decide.
-- **Note summary:** Oracle Text picks the main sentences. Fixed rules always add the first sentence and those about doses, allergies and follow-up. It copies sentences and never writes new ones, so it cannot invent facts, but it can leave something out.
+- **Note summary:** Oracle Text picks the main sentences. Word rules (`ALWAYS_KEEP` in `in_database.py`) add the first sentence and those that mention treatment, a likely diagnosis, an allergy, another risk or follow-up, in English and with common Malay words. It copies sentences and never writes new ones, so it cannot invent facts.
+- **What a summary can still leave out:** the rules know words, not meaning. "Moderate depression.", "Eczema." or "Keep the wound dry." matches no rule, so it stays only if Oracle Text picks it. The same goes for symptoms, measurements and statements like "No fever." When anything is dropped, the last line says how many sentences, and the provider must check the draft against the note.
 
 The database account needs `CREATE MINING MODEL` and `CTXAPP`, which `deploy/oracle/database.sql` gives. Build the model once, and again after changing the examples:
 ```

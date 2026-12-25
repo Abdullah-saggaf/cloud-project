@@ -1,9 +1,9 @@
 """AI that runs inside the Oracle database, for accounts without Generative AI.
 
 - Symptom check: a text classifier made with Oracle Machine Learning.
-- Note summary: Oracle Text picks the main sentences. Fixed rules add the first one and
-  those about doses, allergies and follow-up. Every line is copied word for word, so
-  nothing is invented, but something can be left out.
+- Note summary: Oracle Text picks the main sentences. Word rules add the first one and
+  those that mention treatment, a diagnosis, an allergy or follow-up. Sentences are copied
+  word for word, so nothing is invented. A last line counts the sentences left out.
 
 Nothing leaves the database. Run `flask --app app ai train` once before use.
 """
@@ -17,11 +17,54 @@ MODEL = "MEDICONNECT_TRIAGE"
 POLICY = "MEDICONNECT_TEXT"  # how Oracle Text splits text into words
 MIN_CONFIDENCE = 0.4  # five specialties, so a pure guess is 0.2
 
-SENTENCE_END = re.compile(r"(?<=[.!?])\s+|\n+")
-ALWAYS_KEEP = re.compile(
-    r"\d\s*(mg|mcg|g|ml|units?|puffs?)\b|allerg|\b(return|follow[- ]?up|review|refer)|alahan|alergi",
-    re.IGNORECASE,
+# A new line, unless it follows a heading such as "Plan:", or the end of a sentence.
+# "b.d. for 7 days" and "Dr. Lim" are not the end of a sentence.
+SENTENCE_END = re.compile(
+    r"(?<!:)\s*\n\s*"
+    r"|(?<=[.!?])(?<!\b\w\.)(?<!\bDr\.)(?<!\bMr\.)(?<!\bMrs\.)(?<!\bMs\.)\s+(?![a-z])"
 )
+
+# A sentence that matches any of these stays in the summary. Keeping one too many is
+# safer than dropping a treatment, so the lists are generous.
+ALWAYS_KEEP = re.compile(r"""
+    # Amounts: 500 mg, 1%, 2 puffs, one tablet
+    (\d | \b(half|one|two|three|four|five|six)\b) \s*
+        ( % | (mg|mcg|[µμ]g|g|ml|iu|units?|puffs?|drops?|sprays?|tabs?|tablets?|caps?|capsules?
+          |sachets?|patch(es)?|tsp|tbsp|teaspoons?|tablespoons?|biji|titis)\b )
+
+    # How often and how long: twice a day, 3x/day, every 6 hours, b.d., 5/7 (five days)
+    | \b(once|twice|thrice|times?|\d\s*x) \s* (a|per|each|every|/)? \s* (day|daily|night|week)
+    | \b(daily|nightly|weekly|hourly|sehari|setiap)\b
+    | \bevery\s+(\d|other|two|three|four|six|eight|twelve|hour|morning|evening|night|day)
+    | \b(at\s(night|bedtime)|(as|when|if)\s(needed|required|necessary)|bila\sperlu)\b
+    | \b(o\.?d|b\.?d|b\.?i\.?d|t\.?d\.?s|t\.?i\.?d|q\.?d\.?s|q\.?i\.?d|p\.?r\.?n|q\d+h|stat|nocte)\b
+    | \b\d+/(7|52|12)\b
+
+    # Medicines, by form or by the end of the name
+    | \b(cream|ointment|lotion|gel|syrup|inhaler|insulin|injections?|(eye|ear|nose)\sdrops
+        |tablets?|capsules?|antibiotics?|vaccin\w+|medic\w+|prescri\w+|ubat|paracetamol|aspirin)\b
+    | \b\w+(cillin|mycin|cycline|floxacin|azole|sartan|olol|statin|dipine|formin|gliptin
+        |traline|oxetine|profen|cortisone|solone|asone)\b
+    | \b\w{3,}pril\b
+
+    # Instructions
+    | ^(plan:\s|rx:?\s)?(start|stop|continue|increase|decrease|reduce|take|apply|use|give|avoid
+        |switch|change|advised?|order|arrange|repeat|rest)\b
+    | \b(plan|treatment|management|rx):
+
+    # Diagnosis
+    | \b(likely|probabl[ey]|possibl[ey]|suspect\w*|diagnos\w+|impression|assessment|dx
+        |consistent\swith|suggest\w*|mungkin|\w+itis)\b
+
+    # Allergies and other risks
+    | allerg | anaphyla | \bnkd?a\b | alahan | alergi
+    | suicid | self[- ]harm | overdose | pregnan | breast-?fe
+
+    # What happens next
+    | \b(return|follow(ing)?[- ]?up|review|refer\w*|come\sback|see\s(a|the|your)\sdoctor|tca
+        |hospital|emergency|urgent\w*|next\s(week|month|visit)|ordered|booked|arranged
+        |datang\s(semula|balik)|rujuk\w*|susulan)\b
+    """, re.IGNORECASE | re.VERBOSE)
 
 SUMMARIZE = f"""
 BEGIN
@@ -70,16 +113,25 @@ class InDatabaseBackend:
             cursor.execute(SUMMARIZE, note=note, summary=result)
             chosen = " ".join(((clob := result.getvalue()) and clob.read() or "").split())
         sentences = [" ".join(part.split()) for part in SENTENCE_END.split(note) if part.strip()]
-        return "\n".join(
+        kept = [
             sentence for number, sentence in enumerate(sentences)
-            if number == 0 or sentence in chosen or ALWAYS_KEEP.search(sentence)
-        )
+            if number == 0 or ALWAYS_KEEP.search(sentence) or was_chosen(sentence, chosen)
+        ]
+        summary = "\n".join(kept)
+        if left_out := len(sentences) - len(kept):
+            summary += f"\n\nLeft out: {left_out} sentence{'s' * (left_out > 1)} of the note."
+        return summary
 
     def suggest_specialty(self, symptoms):
         """Return the most likely specialty and how sure the model is, from 0 to 1."""
         with db.engine.connect() as connection:
             row = connection.exec_driver_sql(CLASSIFY, {"symptoms": symptoms}).one()
         return row[0], row[1]
+
+
+def was_chosen(sentence, chosen):
+    """Oracle may end a sentence at "Dr.", so one chosen part keeps the whole sentence."""
+    return any(part in chosen for part in re.split(r"(?<=[.!?]) ", sentence))
 
 
 def read_examples():

@@ -11,7 +11,7 @@ address="${1:?Give the public IP address of the virtual machine}"
 shift
 [ $# -gt 0 ] || { echo "Say what to do, such as: setup" >&2; exit 1; }
 machine="opc@$address"
-options=(-o StrictHostKeyChecking=accept-new -o ConnectTimeout=15)
+options=(-o StrictHostKeyChecking=accept-new -o ConnectTimeout=15 -o ServerAliveInterval=30)
 
 if [ "$1" = setup ]; then
   settings="$HOME/mediconnect.env"

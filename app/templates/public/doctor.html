@@ -22,12 +22,12 @@
 <section class="panel">
   <div class="panel-head">
     <h2>Next free times</h2>
-    <a class="button secondary" href="{{ url_for('patient.book', provider_id=provider.id) }}">Choose another day</a>
+    {% if current_user.role != 'provider' %}<a class="button secondary" href="{{ url_for('patient.book', provider_id=provider.id) }}">Choose another day</a>{% endif %}
   </div>
   {% if slots %}
   <div class="slots slots-wide">{% for slot in slots %}{{ slot_link(provider, slot) }}{% endfor %}</div>
   {% else %}
-  <p class="muted">No free times in the next two weeks. Choose another day to look further ahead.</p>
+  <p class="muted">No free times in the next two weeks.{% if current_user.role != 'provider' %} Choose another day to look further ahead.{% endif %}</p>
   {% endif %}
 </section>
 {% endblock %}

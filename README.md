@@ -75,7 +75,7 @@ One request, such as a patient opening an appointment:
 
 Rules worth knowing for the report:
 
-- **No double booking.** `Appointment.slot_key` holds the doctor and the time, and the database makes it unique. If two patients book at the same moment, the second one is told to pick another time. Cancelling frees the time.
+- **No double booking.** `Appointment.slot_key` holds the doctor and the time, and the database makes it unique. If two patients book at the same moment, the second one is told to pick another time. Cancelling frees the time. A patient is not offered times when they already have another appointment.
 - **Notes are shared on completion.** A patient sees the note and prescriptions after the provider marks the appointment completed, and never sees the AI draft.
 - **Cancelled means no access.** A provider can open a patient's record only while they have a booked or completed appointment together.
 
@@ -100,6 +100,7 @@ Some office and mobile networks block direct connections. For those, set up a TU
 | `flask --app app init-db` | Creates missing tables. It does not change existing ones |
 | `flask --app app seed` | Adds sample data to an empty database |
 | `flask --app app verify-provider EMAIL` | Lists a provider publicly. There is no admin page |
+| `flask --app app remove-provider EMAIL` | Ends a doctor's access at once. With cloud sign-in, remove them from the provider group first |
 | `flask --app app ai check` | Tests the AI connection with a made-up note |
 | `python -m pytest` | Runs all tests |
 

@@ -1,7 +1,8 @@
 """Who is signed in, and what their role lets them open."""
+import time
 from functools import wraps
 
-from flask import abort, current_app, redirect, render_template, request, url_for
+from flask import abort, current_app, redirect, render_template, request, session, url_for
 from flask_login import LoginManager, current_user, login_required
 
 from app.extensions import db
@@ -16,7 +17,13 @@ def load_user(user_id):
 
     The cookie holds only the user's id. The role always comes from the
     database, so a changed role or a deleted account takes effect at once.
+
+    In cloud mode the role is copied from the provider at sign-in. A sign-in ends
+    after AUTH_MAX_HOURS even in constant use, so that the copy cannot get old.
     """
+    signed_in_for = time.time() - session.get("signed_in_at", 0)
+    if signed_in_for > float(current_app.config["AUTH_MAX_HOURS"]) * 3600:
+        return None
     return db.session.get(User, int(user_id))
 
 

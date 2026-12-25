@@ -5,17 +5,18 @@ from flask import Blueprint, abort, render_template, request
 from sqlalchemy import or_, select
 
 from ..extensions import db
-from ..models import Clinic, ProviderProfile
+from ..models import PROVIDER, Clinic, ProviderProfile
 from ..scheduling import next_free_slots
 
 bp = Blueprint("public", __name__)
 
 
 def listed_providers():
-    """Only verified providers with a complete profile are shown."""
+    """Only verified providers with a complete profile, who are still providers, are shown."""
     return select(ProviderProfile).join(ProviderProfile.clinic).where(
         ProviderProfile.verified,
         ProviderProfile.specialty.is_not(None),
+        ProviderProfile.user.has(role=PROVIDER),
     )
 
 
@@ -38,7 +39,9 @@ def home():
                 ProviderProfile.full_name.icontains(search, autoescape=True),
                 Clinic.name.icontains(search, autoescape=True),
                 Clinic.address.icontains(search, autoescape=True),
+                Clinic.about.icontains(search, autoescape=True),
                 ProviderProfile.specialty.icontains(search, autoescape=True),
+                ProviderProfile.bio.icontains(search, autoescape=True),
             )
         )
     if specialty:

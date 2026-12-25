@@ -25,6 +25,7 @@ bp = Blueprint("consultation", __name__, url_prefix="/consultation")
 
 MAX_MESSAGE = 64_000  # characters; a connection offer is usually under 10,000
 MESSAGE_TYPES = ("hello", "ready", "offer", "answer", "candidate", "bye")
+LARGEST_ID = 2**31 - 1
 RELAY_LOGIN_SECONDS = 4 * 60 * 60
 
 
@@ -102,12 +103,13 @@ def send_signal(appointment_id):
 def read_signals(appointment_id):
     """Messages from the other person that this browser has not seen yet."""
     appointment = get_open_appointment(appointment_id)
+    after = min(request.args.get("after", 0, type=int), LARGEST_ID)
     signals = db.session.scalars(
         select(CallSignal)
         .where(
             CallSignal.appointment_id == appointment.id,
             CallSignal.role != current_user.role,
-            CallSignal.id > request.args.get("after", 0, type=int),
+            CallSignal.id > after,
         )
         .order_by(CallSignal.id)
     )

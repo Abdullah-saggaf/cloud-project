@@ -29,7 +29,7 @@
   <div>
     <section class="panel">
       <h2>Clinical note</h2>
-      <form method="post" action="{{ url_for('provider.save_note', appointment_id=appointment.id) }}">
+      <form method="post" action="{{ url_for('provider.save_note', appointment_id=appointment.id) }}" data-unsaved>
         {{ note_form.csrf_token if note_form.csrf_token }}
         {{ field(note_form.body) }}
         <button>Save note</button>
@@ -73,7 +73,7 @@
       {% endif %}
       <details class="reveal"{% if prescription_form.errors or not appointment.prescriptions %} open{% endif %}>
         <summary>Add a prescription</summary>
-        <form method="post" action="{{ url_for('provider.add_prescription', appointment_id=appointment.id) }}">
+        <form method="post" action="{{ url_for('provider.add_prescription', appointment_id=appointment.id) }}" data-unsaved>
           {{ prescription_form.csrf_token if prescription_form.csrf_token }}
           {{ field(prescription_form.medicine) }}{{ field(prescription_form.dosage) }}{{ field(prescription_form.instructions) }}
           <button class="secondary">Add prescription</button>

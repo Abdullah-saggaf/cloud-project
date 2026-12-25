@@ -7,7 +7,7 @@ import io
 import uuid
 from pathlib import PurePath
 
-from flask import Blueprint, abort, flash, redirect, request, send_file, url_for
+from flask import Blueprint, abort, current_app, flash, redirect, request, send_file, url_for
 
 from ..auth import current_user, roles_required
 from ..extensions import db
@@ -85,7 +85,13 @@ def upload(patient_id):
         # A random name, so the bucket's listing says nothing about the patient.
         storage_key=f"patients/{uuid.uuid4()}",
     )
-    get_storage().save(file.storage_key, content, content_type)
+    try:
+        get_storage().save(file.storage_key, content, content_type)
+    except Exception as error:  # each SDK has its own error types
+        db.session.rollback()
+        current_app.logger.error("Could not save a file: %s", type(error).__name__)
+        flash("The file could not be saved. Please try again in a few minutes.", "error")
+        return back_to(patient)
     db.session.add(file)
     try:
         db.session.commit()

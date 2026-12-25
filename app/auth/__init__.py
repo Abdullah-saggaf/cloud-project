@@ -17,6 +17,7 @@ __all__ = ["current_user", "init_auth", "login_required", "roles_required"]
 DEFAULTS = {
     "AUTH_MODE": "local",
     "AUTH_SESSION_MINUTES": "60",
+    "AUTH_MAX_HOURS": "8",
     "OIDC_SCOPES": "openid profile email",
     "OIDC_ROLE_CLAIM": "roles",
     "OIDC_PROVIDER_VALUE": "provider",

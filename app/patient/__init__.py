@@ -100,7 +100,7 @@ def book(provider_id):
     provider = db.first_or_404(listed_providers().where(ProviderProfile.id == provider_id))
     day = requested_day(request.args.get("day"), provider)
     form = AppointmentForm(starts_at=request.args.get("time"))
-    slots = free_slots(provider, day)
+    slots = free_slots(provider, day, current_user.patient)
     form.starts_at.choices = slot_choices(slots)
 
     if form.validate_on_submit():
@@ -142,7 +142,7 @@ def edit_appointment(appointment_id):
     form = AppointmentForm(
         starts_at=appointment.starts_at.isoformat(), reason=appointment.reason
     )
-    slots = free_slots(provider, day, moving=appointment)
+    slots = free_slots(provider, day, current_user.patient, moving=appointment)
     form.starts_at.choices = slot_choices(slots)
 
     if form.validate_on_submit():
@@ -228,6 +228,10 @@ def delete_profile():
     if request.method == "GET":
         return render_template("patient/delete.html")
     user = current_user._get_current_object()
+    if user.provider and any(a.status != CANCELLED for a in user.provider.appointments):
+        # A former doctor. Their visits are part of other people's health records.
+        flash("Your past visits as a doctor belong to your patients too, so this account has to stay.", "error")
+        return redirect(url_for(".profile"))
     logout_user()
     keys = [file.storage_key for file in user.patient.files]
     db.session.delete(user)

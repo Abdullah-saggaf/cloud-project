@@ -4,6 +4,7 @@ Tests use an in-memory SQLite database. To run them on another one, set
 TEST_DATABASE_URL to an EMPTY database. Every table is dropped after each test.
 """
 import os
+import time
 
 import pytest
 from flask import g
@@ -72,6 +73,7 @@ def client_for(app, people):
         with client.session_transaction() as session:
             session["_user_id"] = people[name].get_id()
             session["_fresh"] = True
+            session["signed_in_at"] = int(time.time())
         return client
 
     return make

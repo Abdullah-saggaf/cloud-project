@@ -62,14 +62,15 @@ def taken_times(provider_ids, start, end):
     return taken
 
 
-def free_slots(provider, day, moving=None):
-    """Free times on a day. When moving an appointment, its own time counts as free,
-    even if the doctor no longer works then."""
+def free_slots(provider, day, patient, moving=None):
+    """Times on a day when both the doctor and the patient are free. When moving an
+    appointment, its own time counts as free, even if the doctor no longer works then."""
     if not now().date() <= day <= last_booking_day():
         return []
     start = datetime.combine(day, time())
     taken = taken_times([provider.id], start, start + timedelta(days=1))[provider.id]
-    slots = set(day_slots(provider, day)) - taken
+    busy = {a.starts_at for a in patient.appointments if a.status != CANCELLED}
+    slots = set(day_slots(provider, day)) - taken - busy
     if moving and moving.starts_at.date() == day:
         slots.add(moving.starts_at)
     return sorted(slot for slot in slots if slot > now())
@@ -92,7 +93,7 @@ def next_free_slots(providers, count=3):
 def requested_day(text, provider, default=None):
     """Read the day from the page address, or pick the first day with a free time."""
     try:
-        return date.fromisoformat(text)
+        return min(max(date.fromisoformat(text), now().date()), last_booking_day())
     except (TypeError, ValueError):
         pass
     if default:

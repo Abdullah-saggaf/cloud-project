@@ -1,5 +1,6 @@
 """Steps shared by both sign-in modes: create a user, start a session."""
 import re
+import time
 
 from flask import current_app, redirect, session, url_for
 from flask_login import login_user
@@ -28,6 +29,7 @@ def start_session(user):
     """Sign the user in with a fresh session."""
     session.clear()
     session.permanent = True  # expires after AUTH_SESSION_MINUTES without activity
+    session["signed_in_at"] = int(time.time())  # and after AUTH_MAX_HOURS in any case
     login_user(user)
     current_app.logger.info("Signed in user %s as %s", user.id, user.role)
 

@@ -69,9 +69,9 @@ def test_day_off_has_no_free_times(client_for, people, free_time):
     client = client_for("lim")
     client.post("/provider/days-off", data={"day": slot.date().isoformat()})
     db.session.refresh(provider)
-    assert free_slots(provider, slot.date()) == []
+    assert free_slots(provider, slot.date(), people["ben"].patient) == []
     other = people["siva"].provider
-    assert slot in free_slots(other, slot.date())
+    assert slot in free_slots(other, slot.date(), people["ben"].patient)
 
     day_off = db.session.query(DayOff).one()
     client_for("siva").post(f"/provider/days-off/{day_off.id}/delete")

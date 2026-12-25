@@ -44,15 +44,17 @@ Answer with one JSON object and nothing else:
 """
 
 CRISIS_SIGNS = re.compile(
-    r"suicid|kill (myself|himself|herself|themsel)|end (my|his|her|their) life|self[- ]?harm"
+    r"suicid|kill (myself|himself|herself|themsel)|(end|ending|take|taking) (my|his|her|their)( own)? life"
+    r"|end(ing)? it all|better off (dead|without me)|no (reason|point) (to live|in living)|self[- ]?harm"
     r"|hurt(ing)? myself|cut(ting)? myself|(want|wanna|wish) (to|i) (die|was dead|were dead)"
-    r"|don'?t want to (live|be alive)|bunuh diri|(nak|mahu|ingin) mati|cederakan diri",
+    r"|don'?t want to (live|be alive)|bunuh diri|(nak|mahu|ingin) mati|cederakan diri|(tak|tidak) (nak|mahu|ingin) hidup",
     re.IGNORECASE,
 )
 # Broad on purpose. A needless warning is safer than a missed one.
 EMERGENCY_SIGNS = re.compile(
-    r"chest (pain|tight|pressure)|(pain|tightness|pressure) in (my|the|his|her) chest"
-    r"|(can'?t|cannot|can not|unable to|hard to|struggling to|difficulty|trouble) breath"
+    r"chest (is |feels? |really |very |so )*(pain|tight|pressure|hurt|heavy)"
+    r"|(pain|tight\w*|pressure) in (\w+ ){0,3}chest"
+    r"|(can'?t|cannot|can not|unable to|hard to|struggling to|(difficulty|trouble)( in| with)?) breath|breathless"
     r"|short(ness)? of breath|chok(e|ing)|blue lips|lips (are|is|turn\w*) blue"
     r"|fac(e|ial) (is |are )?droop|slurred speech|can'?t (speak|talk|move)|sudden (weakness|numb)"
     r"|(weak|numb)\w* (on|down) one side|worst headache|stroke|heart attack"
@@ -60,7 +62,8 @@ EMERGENCY_SIGNS = re.compile(
     r"|(vomit|cough|throw)\w* (up )?blood|blood in (my |the )?vomit|(heavy|severe) bleeding"
     r"|bleeding (that )?(won'?t|will not|doesn'?t) stop|overdose|poison|swallowed (bleach|battery)"
     r"|(throat|tongue|face) (is )?swell|swollen (throat|tongue)|anaphyla"
-    r"|sakit dada|dada (rasa )?(sakit|ketat)|sesak nafas|susah (nak )?(ber)?nafas|sukar bernafas"
+    r"|sakit dada|sakit (di |dekat )dada|dada (\w+ )?(sakit|ketat|sesak)|sesak (nafas|dada)"
+    r"|(tak|tidak) (boleh|dapat) (ber)?nafas|susah (nak )?(ber)?nafas|sukar bernafas"
     r"|pengsan|sawan|strok|serangan jantung|muntah darah|batuk darah|pendarahan teruk"
     r"|mulut herot|keracunan",
     re.IGNORECASE,
@@ -119,7 +122,8 @@ def suggest(text, specialties, years=None):
 
 
 def check_warning_signs(text):
-    text = text.replace("\u2019", "'")  # phones type a curly apostrophe
+    # Phones type a curly apostrophe, and a sign may run over two lines.
+    text = " ".join(text.replace("\u2019", "'").split())
     if CRISIS_SIGNS.search(text):
         return Suggestion("crisis")
     if EMERGENCY_SIGNS.search(text):

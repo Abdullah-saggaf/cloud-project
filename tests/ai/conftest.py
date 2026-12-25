@@ -1,4 +1,5 @@
 """Fixtures for the AI tests. They use the real app, models, sign-in rules and pages."""
+import time
 import types
 from datetime import datetime
 
@@ -70,6 +71,7 @@ def clinic(make_app):
         if name:
             with client.session_transaction() as session:
                 session["_user_id"], session["_fresh"] = ids[name], True
+                session["signed_in_at"] = int(time.time())
         return client
 
     return types.SimpleNamespace(

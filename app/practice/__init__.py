@@ -50,7 +50,7 @@ def hours():
         previous_end = 0
         for n in range(RANGES_PER_DAY):
             start, end = (request.form.get(f"{key}-{day}-{n}", "") for key in ("start", "end"))
-            values = [int(v) if v.isdecimal() else v for v in (start, end)]
+            values = [int(v) if v.isdecimal() and len(v) < 5 else v for v in (start, end)]
             week[day * RANGES_PER_DAY + n] = values
             if not start and not end:
                 continue

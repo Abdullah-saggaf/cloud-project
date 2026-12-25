@@ -1,7 +1,10 @@
 """MediConnect: teleconsultation and patient management portal."""
-from flask import Flask, render_template
+from flask import Flask, current_app, render_template
 from flask_wtf.csrf import CSRFError
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm.exc import StaleDataError
 from werkzeug.middleware.proxy_fix import ProxyFix
+from werkzeug.routing import IntegerConverter
 
 from . import consultation, files, patient, practice, provider, public, seed, storage
 from .ai import init_ai
@@ -11,9 +14,19 @@ from .config import load_settings
 from .extensions import csrf, db
 from .ui import init_ui
 
+LARGEST_ID = 2**31 - 1  # what a number column holds in every database
+
+
+class RecordId(IntegerConverter):
+    """The <int:...> in page addresses. A number no record can have gives a 404."""
+
+    def __init__(self, map, **options):
+        super().__init__(map, **{"max": LARGEST_ID, **options})
+
 
 def create_app(config=None):
     app = Flask(__name__)
+    app.url_map.converters["int"] = RecordId
     app.logger.setLevel("INFO")  # so successful sign-ins are logged too
     app.config.from_mapping(load_settings())
     app.config.update(config or {})
@@ -45,8 +58,9 @@ def create_app(config=None):
 def register_error_pages(app):
     # The login module provides the 403 page.
     @app.errorhandler(404)
+    @app.errorhandler(405)  # the address of a button, opened as a page
     def not_found(error):
-        return render_template("errors/404.html"), 404
+        return render_template("errors/404.html"), error.code
 
     @app.errorhandler(413)
     def too_large(error):
@@ -55,6 +69,13 @@ def register_error_pages(app):
     @app.errorhandler(CSRFError)
     def expired_form(error):
         return render_template("errors/expired.html"), 400
+
+    @app.errorhandler(IntegrityError)
+    @app.errorhandler(StaleDataError)
+    def changed_meanwhile(error):
+        """Two people, or a double click, changed the same record at the same moment."""
+        db.session.rollback()
+        return render_template("errors/changed.html"), 409
 
     @app.errorhandler(500)
     def server_error(error):
@@ -74,4 +95,7 @@ def add_security_headers(response):
         "Permissions-Policy", "camera=(self), microphone=(self), display-capture=(self)"
     )
     response.headers.setdefault("Referrer-Policy", "same-origin")
+    if current_app.config["PRODUCTION"]:
+        # After the first visit, browsers use only HTTPS for this site for a year.
+        response.headers.setdefault("Strict-Transport-Security", "max-age=31536000")
     return response

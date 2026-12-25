@@ -32,6 +32,7 @@
   let waitingCandidates = [];
   let after = 0;
   let joined = false;
+  let visit = 0; // goes up with each join, so polling from an earlier one stops
   let sendQueue = Promise.resolve();
 
   function say(text, state) {
@@ -57,9 +58,11 @@
   }
 
   async function poll() {
-    while (joined) {
+    const mine = ++visit;
+    while (joined && mine === visit) {
       try {
         const response = await fetch(`${signalsUrl}?after=${after}`);
+        if (mine !== visit) return;
         if (response.status === 409) return ended();
         if (response.redirected || !response.ok) throw new Error("not available");
         for (const message of await response.json()) {
@@ -220,6 +223,7 @@
     }
     joined = true;
     say(`Waiting for ${room.dataset.other} to join`, "waiting");
+    buttons.mic.focus(); // the Join button, which had the focus, is hidden now
     poll();
   }
 
@@ -287,7 +291,10 @@
   }
 
   buttons.join.addEventListener("click", join);
-  buttons.leave.addEventListener("click", () => leave());
+  buttons.leave.addEventListener("click", () => {
+    leave();
+    buttons.join.focus();
+  });
   buttons.mic.addEventListener("click", () => toggle(buttons.mic, localStream.getAudioTracks()));
   buttons.camera.addEventListener("click", () => toggle(buttons.camera, localStream.getVideoTracks()));
   buttons.screen.addEventListener("click", shareScreen);
@@ -304,7 +311,9 @@
       try {
         const response = await fetch(noteForm.action, { method: "POST", body: new FormData(noteForm) });
         const signedOut = response.redirected && response.url.includes("/auth/");
-        result.textContent = response.ok && !signedOut ? "Note saved." : "The note was not saved. Check it and try again.";
+        const saved = response.ok && !signedOut;
+        result.textContent = saved ? "Note saved." : "The note was not saved. Check it and try again.";
+        if (saved) noteForm.dispatchEvent(new Event("saved", { bubbles: true }));
       } catch {
         result.textContent = "The note was not saved. Check your internet connection and try again.";
       }

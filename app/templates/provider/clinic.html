@@ -9,7 +9,7 @@
   <p class="lede">These details appear on your clinic’s public page.{% if clinic.providers|selectattr('verified')|list %} <a href="{{ url_for('public.clinic', clinic_id=clinic.id) }}">See the page</a>{% endif %}</p>
   </div></div>
   {% if can_edit %}
-  <form method="post" class="panel">
+  <form method="post" class="panel" data-unsaved>
     {{ form.csrf_token if form.csrf_token }}
     {{ field(form.address) }}{{ field(form.phone) }}{{ field(form.about) }}
     <button>Save clinic</button>

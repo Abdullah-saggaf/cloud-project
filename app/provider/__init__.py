@@ -30,6 +30,7 @@ from ..scheduling import (
     save_appointment,
     slot_choices,
 )
+from ..storage import delete_contents
 
 bp = Blueprint("provider", __name__, url_prefix="/provider")
 
@@ -130,7 +131,7 @@ def book(patient_id):
     provider = current_user.provider
     day = requested_day(request.args.get("day"), provider)
     form = AppointmentForm()
-    slots = free_slots(provider, day)
+    slots = free_slots(provider, day, patient)
     form.starts_at.choices = slot_choices(slots)
 
     if form.validate_on_submit():
@@ -181,7 +182,7 @@ def edit_appointment(appointment_id):
         starts_at=appointment.starts_at.isoformat(),
         reason=appointment.reason,
     )
-    slots = free_slots(provider, day, moving=appointment)
+    slots = free_slots(provider, day, appointment.patient, moving=appointment)
     form.starts_at.choices = slot_choices(slots)
 
     if form.validate_on_submit():
@@ -399,7 +400,10 @@ def delete_profile():
         return render_template("provider/delete.html", blocked=live is not None)
     user = current_user._get_current_object()
     logout_user()
+    # Someone who was a patient first also has files.
+    keys = [file.storage_key for file in user.patient.files] if user.patient else []
     db.session.delete(user)
     db.session.commit()
+    delete_contents(keys)
     flash("Your account is deleted.", "success")
     return redirect(url_for("public.home"))

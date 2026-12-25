@@ -27,7 +27,7 @@ the note covers: Reason for visit, Findings, Assessment, Plan, Follow-up.
 # Details that identify a person and that a summary does not need.
 # Names inside the note are not detected.
 IDENTIFIERS = (
-    (re.compile(r"\b\d{6}-?\d{2}-?\d{4}\b"), "[IC number]"),
+    (re.compile(r"\b\d{6}[- ]?\d{2}[- ]?\d{4}\b"), "[IC number]"),
     (re.compile(r"[\w.+-]+@[\w-]+\.[\w.-]*\w"), "[email]"),
     (re.compile(r"(?<!\d)(?:\+?60|0)\d{1,2}[- ]?\d{3,4}[- ]?\d{4}(?!\d)"), "[phone]"),
 )

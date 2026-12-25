@@ -62,7 +62,7 @@ def test_identifiers_are_removed_but_clinical_numbers_stay(use_backend):
     backend = FakeBackend()
     with use_backend(backend).app_context():
         summarize_note(
-            "IC 900101-14-5678 (850505105432), home 03-1234 5678, tel 012-345 6789 or +60123456789, mail a.b@example.com. "
+            "IC 900101-14-5678 (850505105432, 850505 10 5432), home 03-1234 5678, tel 012-345 6789 or +60123456789, mail a.b@example.com. "
             "BP 120/80, HR 72, amoxicillin 500 mg, seen 2026-12-24."
         )
     sent = backend.calls[0][1]

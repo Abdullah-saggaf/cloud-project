@@ -110,3 +110,12 @@ def test_signed_in_pages_are_not_cached(client, patient):
 def test_unknown_mode_stops_the_app_from_starting(make_app):
     with pytest.raises(ValueError, match="AUTH_MODE"):
         make_app(AUTH_MODE="lcoal")
+
+
+def test_sign_in_ends_after_the_longest_time_even_when_busy(app, client):
+    add_user(app, "a@example.com", "provider")
+    sign_in(client, "a@example.com")
+    assert client.get("/sample/provider").status_code == 200
+    with client.session_transaction() as session:
+        session["signed_in_at"] -= 8 * 60 * 60 + 1
+    assert client.get("/sample/provider").status_code == 302

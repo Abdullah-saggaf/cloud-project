@@ -73,7 +73,7 @@ def test_patient_reschedules(client_for, appointment, free_time):
     )
     db.session.refresh(appointment)
     assert (appointment.starts_at, appointment.reason) == (new, "Chest pain, worse")
-    assert old in free_slots(appointment.provider, old.date())
+    assert old in free_slots(appointment.provider, old.date(), appointment.patient)
 
 
 def test_patient_can_change_only_the_reason(client_for, appointment):
@@ -90,7 +90,9 @@ def test_cancelling_frees_the_time(client_for, appointment):
     client_for("aina").post(f"/patient/appointments/{appointment.id}/cancel")
     db.session.refresh(appointment)
     assert appointment.status == CANCELLED
-    assert appointment.starts_at in free_slots(appointment.provider, appointment.starts_at.date())
+    assert appointment.starts_at in free_slots(
+        appointment.provider, appointment.starts_at.date(), appointment.patient
+    )
 
 
 @pytest.mark.parametrize("name, portal", [("aina", "patient"), ("lim", "provider")])

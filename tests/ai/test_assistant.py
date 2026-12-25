@@ -44,6 +44,16 @@ def ask(clinic):
     "vomiting blood",
     "sakit dada sejak tadi",
     "saya sesak nafas",
+    "my chest hurts when I walk",
+    "pain in chest and left arm",
+    "pain in my upper left chest",
+    "my chest feels really tight",
+    "difficulty in breathing",
+    "very breathless at rest",
+    "chest\n  pain since noon",
+    "dada saya sakit",
+    "sakit di dada",
+    "tak boleh bernafas",
 ])
 def test_emergency_signs_never_wait_for_the_ai(ask, text):
     result, fake = ask(text, RuntimeError("must not be called"))
@@ -51,7 +61,11 @@ def test_emergency_signs_never_wait_for_the_ai(ask, text):
     assert fake.seen == []
 
 
-@pytest.mark.parametrize("text", ["I want to kill myself", "thinking about suicide", "rasa nak bunuh diri"])
+@pytest.mark.parametrize("text", [
+    "I want to kill myself", "thinking about suicide", "rasa nak bunuh diri",
+    "I want to end it all", "thinking of ending my life", "I might take my own life",
+    "everyone would be better off without me", "no reason to live", "saya tak nak hidup lagi",
+])
 def test_crisis_signs_get_support_first(ask, text):
     result, fake = ask(text, RuntimeError("must not be called"))
     assert result.level == "crisis"
@@ -121,3 +135,10 @@ def test_daily_limit_stops_ai_but_not_emergency_advice(clinic):
 
 def test_providers_cannot_use_it(clinic):
     assert clinic.client_for("dr.a").get("/patient/assistant").status_code == 403
+
+
+@pytest.mark.parametrize("text", [
+    "itchy rash on my chest", "I want to take care of my skin", "sore throat and mild cough", "gatal di dada",
+])
+def test_ordinary_symptoms_raise_no_alarm(ask, text):
+    assert ask(text, RuntimeError("AI is down"))[0].level == "routine"

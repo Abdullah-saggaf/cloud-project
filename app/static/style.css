@@ -196,7 +196,7 @@ button.show-password:hover { background: var(--wash); }
 .empty p { color: var(--muted); }
 .empty p:last-child { margin: 0; }
 .notice { max-width: 36rem; margin: clamp(1rem, 8vh, 6rem) auto; }
-.notice p { font-size: 1.125rem; }
+.notice p { font-size: 1.125rem; overflow-wrap: anywhere; }
 
 /* --- Panels and page headings ------------------------------------------- */
 .panel { background: var(--paper); border: 1px solid var(--line); border-radius: var(--round); padding: 1.5rem; margin-bottom: 1.25rem; min-width: 0; }
@@ -271,8 +271,8 @@ button.show-password:hover { background: var(--wash); }
 .slots { display: flex; flex-wrap: wrap; gap: .5rem; }
 .slot { display: block; min-width: 7rem; padding: .5rem 1.125rem; border: 1px solid #b9c0db; border-radius: 99px; background: var(--paper); color: var(--blue); font-weight: 600; line-height: 1.25; text-align: center; text-decoration: none; transition: background-color .15s; }
 .slot span { display: block; font-size: .8125rem; font-weight: 450; color: var(--muted); }
-.slot:hover { background: var(--blue); border-color: var(--blue); color: #fff; }
-.slot:hover span { color: #fff; }
+a.slot:hover { background: var(--blue); border-color: var(--blue); color: #fff; }
+a.slot:hover span { color: #fff; }
 .slots-wide { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); gap: .75rem; }
 
 .visit-steps { margin-top: 5rem; }

@@ -34,9 +34,10 @@ def test_verify_provider_command(app, people):
     people["siva"].provider.verified = False
     db.session.commit()
     run = app.test_cli_runner().invoke
-    assert run(args=["verify-provider", "siva@example.com"]).exit_code == 0
+    assert run(args=["verify-provider", " Siva@Example.com"]).exit_code == 0
     assert db.session.get(ProviderProfile, people["siva"].provider.id).verified
-    assert run(args=["verify-provider", "aina@example.com"]).exit_code != 0
+    missing = run(args=["verify-provider", "aina@example.com"])
+    assert missing.exit_code != 0 and "first signs in" in missing.output
 
 
 def test_oracle_connection_string_reaches_the_driver(monkeypatch):

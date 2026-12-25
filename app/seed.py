@@ -1,4 +1,4 @@
-"""Commands for setting up the database: init-db, seed and verify-provider."""
+"""Commands for setting up the database: init-db, seed, verify-provider and remove-provider."""
 import uuid
 from datetime import date, timedelta
 
@@ -6,6 +6,7 @@ import click
 from flask import Blueprint
 from werkzeug.security import generate_password_hash
 
+from .auth.accounts import normalise_email
 from .clock import now
 from .extensions import db
 from .models import (
@@ -168,12 +169,40 @@ def seed(password):
 @click.argument("email")
 def verify_provider(email):
     """Mark a clinic as checked, so patients can find and book it."""
-    user = db.session.scalar(db.select(User).filter_by(email=email, role=PROVIDER))
-    if not user:
-        raise click.ClickException(f"There is no provider with the email {email}.")
+    user = find_provider(email)
     user.provider.verified = True
     db.session.commit()
     click.echo(f"{user.provider.full_name} is verified.")
+
+
+@bp.cli.command("remove-provider")
+@click.argument("email")
+def remove_provider(email):
+    """End a doctor's access at once. The account stays, as a patient's.
+
+    With cloud sign-in, first remove them from the provider group. Otherwise
+    their next sign-in makes them a provider again.
+    """
+    user = find_provider(email)
+    name = user.provider.full_name
+    user.role = PATIENT
+    user.provider.verified = False
+    if not user.patient:
+        create_profile(user, name)
+    db.session.commit()
+    click.echo(f"{name} is no longer a provider. Booked visits stay, so tell those patients.")
+
+
+def find_provider(email):
+    user = db.session.scalar(
+        db.select(User).filter_by(email=normalise_email(email), role=PROVIDER)
+    )
+    if not user:
+        raise click.ClickException(
+            f"There is no provider with the email {email}. "
+            "With cloud sign-in, the account is made when the doctor first signs in on the site."
+        )
+    return user
 
 
 def add_person(name, role, password, full_name, **details):

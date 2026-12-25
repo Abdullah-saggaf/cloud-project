@@ -74,10 +74,13 @@
 {% endfor %}
 {% endmacro %}
 
-{# Link to one free time #}
+{# Link to one free time. Only patients can book, so a provider sees it as plain text. #}
 {% macro slot_link(doctor, slot) %}
+{% if current_user.role == 'provider' %}<span class="slot"><span>{{ slot|day_name }}</span>{{ slot|time }}</span>
+{% else %}
 <a class="slot" href="{{ url_for('patient.book', provider_id=doctor.id, day=slot.date(), time=slot.isoformat()) }}"
    aria-label="Book {{ doctor.full_name }}, {{ slot|date }}, {{ slot|time }}"><span>{{ slot|day_name }}</span>{{ slot|time }}</a>
+{% endif %}
 {% endmacro %}
 
 {# Day and time picker. Choosing a day reloads the page with that day's free times. #}
@@ -121,6 +124,7 @@
       <p class="muted">No free times on this day. Pick another day above, up to {{ last_day|date }}.</p>
       {% endfor %}
     </div>
+    <p class="muted form-note">Times that clash with another appointment are left out.</p>
   </fieldset>
   {{ caller() }}
 </form>

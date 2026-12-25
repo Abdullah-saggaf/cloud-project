@@ -4,7 +4,7 @@
 {% block content %}
 <div class="narrow">
   <div class="page-head"><h1>My details</h1></div>
-  <form method="post" class="panel">
+  <form method="post" class="panel" data-unsaved>
     {{ form.csrf_token if form.csrf_token }}
     {{ field(form.full_name) }}
     <div class="field-row">{{ field(form.date_of_birth) }}{{ field(form.phone) }}</div>
@@ -13,7 +13,7 @@
   </form>
   <section class="leave">
     <h2>Delete your account</h2>
-    <p>This removes your details, appointments, notes and prescriptions.</p>
+    <p>This removes your details, appointments, files, notes and prescriptions.</p>
     <a class="button danger" href="{{ url_for('patient.delete_profile') }}">Delete account</a>
   </section>
 </div>

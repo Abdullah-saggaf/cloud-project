@@ -10,7 +10,7 @@
   {% else %}
   <p class="flash flash-wait">{{ icon('clock') }}<span>Your clinic is not verified yet, so patients can’t find you.</span></p>
   {% endif %}
-  <form method="post" class="panel">
+  <form method="post" class="panel" data-unsaved>
     {{ form.csrf_token if form.csrf_token }}
     {{ field(form.full_name) }}{{ field(form.specialty) }}
     <div class="field">

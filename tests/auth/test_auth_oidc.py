@@ -272,3 +272,41 @@ def test_sign_out_works_when_the_identity_provider_is_down(client, idp):
 def test_missing_setting_stops_the_app_from_starting(make_app, idp, name):
     with pytest.raises(ValueError, match=name):
         make_app(**{**idp.settings(), name: ""})
+
+
+# --- A provider whose issuer is not its address, such as Oracle ---
+
+SHARED_ISSUER = "https://identity.example/"
+
+
+@pytest.fixture
+def shared_issuer(make_app, idp):
+    """Return a function that signs in with the given settings and token claims."""
+    idp.issuer = SHARED_ISSUER
+
+    def attempt(settings, **claims):
+        idp.claims.update(claims)
+        client = make_app(**idp.settings(), **settings).test_client()
+        response = client.get("/auth/oidc/start")
+        if response.location == "/auth/login":
+            return False
+        back = requests.get(response.location, allow_redirects=False, timeout=5)
+        client.get(path_of(back.headers["Location"]))
+        return is_signed_in(client)
+
+    return attempt
+
+
+def test_shared_issuer_needs_its_setting(shared_issuer):
+    assert not shared_issuer({})
+    assert not shared_issuer({"OIDC_ISSUER": "https://other.example/"})
+    assert shared_issuer({"OIDC_ISSUER": SHARED_ISSUER})
+
+
+def test_shared_issuer_may_drop_the_last_slash_in_the_token(shared_issuer):
+    assert shared_issuer({"OIDC_ISSUER": SHARED_ISSUER}, iss=SHARED_ISSUER.rstrip("/"))
+
+
+@pytest.mark.parametrize("claims", [{"iss": "https://evil.example"}, {"aud": "another-app"}, {"nonce": "x"}])
+def test_shared_issuer_keeps_the_other_checks(shared_issuer, claims):
+    assert not shared_issuer({"OIDC_ISSUER": SHARED_ISSUER}, **claims)

@@ -25,7 +25,7 @@
       </form>
     </div>
     {% set first = soonest(clinics, free) %}
-    {% if first and not filtered %}
+    {% if first and not filtered and current_user.role != 'provider' %}
     <aside class="soonest" aria-labelledby="soonest-title">
       <h2 id="soonest-title">Earliest free times</h2>
       <ul>

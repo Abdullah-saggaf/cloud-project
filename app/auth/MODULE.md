@@ -28,7 +28,9 @@ def schedule(): ...
 |---|---|---|
 | `AUTH_MODE` | `local` | `local` (email and password) or `oidc` (cloud sign-in) |
 | `AUTH_SESSION_MINUTES` | `60` | Sign out after this long without activity |
+| `AUTH_MAX_HOURS` | `8` | Sign in again after this long, even when active, so that a role removed at the cloud provider stops working |
 | `OIDC_DISCOVERY_URL` | none | The provider's `/.well-known/openid-configuration` address |
+| `OIDC_ISSUER` | none | The `issuer` in that document, exactly as written, if it is not the document's own address. Oracle: `https://identity.oraclecloud.com/` |
 | `OIDC_CLIENT_ID` | none | From the app registration |
 | `OIDC_CLIENT_SECRET` | none | Secret. Keep it in the cloud's secret store, never in a file |
 | `OIDC_SCOPES` | `openid profile email` | What to ask the provider for |
@@ -46,7 +48,7 @@ The first three `OIDC_` settings are required in `oidc` mode. The app refuses to
 
 ## Session check, on every request
 
-1. Flask checks the cookie's signature and age. A changed or expired cookie counts as signed out.
+1. Flask checks the cookie's signature and age. A changed or expired cookie counts as signed out, and so does a sign-in older than `AUTH_MAX_HOURS`.
 2. `load_user` reads the user from the database. A deleted user is signed out at once.
 3. `roles_required` compares the role in the database with the roles the page allows. The cookie never carries the role.
 
@@ -55,7 +57,7 @@ The first three `OIDC_` settings are required in `oidc` mode. The app refuses to
 `oidc.py` lists the steps at the top. It is the authorization code flow with PKCE, state and nonce.
 
 - People are matched by `sub`, the provider's permanent id, never by email alone.
-- The role comes from the provider at every sign-in: healthcare provider if `OIDC_PROVIDER_VALUE` is in `OIDC_ROLE_CLAIM`, otherwise patient. Between sign-ins, the database holds the last value.
+- The role comes from the provider at every sign-in: healthcare provider if `OIDC_PROVIDER_VALUE` is in `OIDC_ROLE_CLAIM`, otherwise patient. Between sign-ins, the database holds the last value, for at most `AUTH_MAX_HOURS`. To end a doctor's access at once, remove them from the group, then run `flask --app app remove-provider EMAIL`.
 - An existing local account is linked only if the provider says the email is verified. Its password is then removed.
 - There is no registration form in this mode. The first sign-in creates the account.
 

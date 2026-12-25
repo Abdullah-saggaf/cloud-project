@@ -30,13 +30,35 @@ function askFirst(form) {
   dialog.showModal();
 }
 
+// Forms that opt in with data-unsaved ask before the page closes on typed text,
+// such as a note, when another button on the page is pressed first.
+const unsaved = new Set();
+document.addEventListener("input", (event) => {
+  const form = event.target.closest("form[data-unsaved]");
+  if (form) unsaved.add(form);
+});
+document.addEventListener("saved", (event) => unsaved.delete(event.target));
+window.addEventListener("beforeunload", (event) => {
+  if (unsaved.size) event.preventDefault();
+});
+
+const lastSent = new WeakMap();
+
 document.addEventListener("submit", (event) => {
   const form = event.target;
+  if (event.defaultPrevented) return; // call.js saves this one
   if (form.dataset.confirm) {
     event.preventDefault();
     askFirst(form);
     return;
   }
+  // A double click must not send the form twice.
+  if (Date.now() - lastSent.get(form) < 3000) {
+    event.preventDefault();
+    return;
+  }
+  lastSent.set(form, Date.now());
+  unsaved.delete(form);
   // Show that a slow request, such as the AI summary, is running.
   const slow = form.querySelector("button[data-busy]");
   if (slow) {

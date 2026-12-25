@@ -23,6 +23,7 @@ class FakeIdP:
     def __init__(self):
         self.key = RSAKey.generate_key(2048, {"kid": "test-key"}, private=True)
         self.signing_key = self.key
+        self.issuer = None  # set it to use a name that differs from the address
         self.claims = {}  # extra ID token claims for the next sign-in
         self.userinfo = {}  # extra claims only the userinfo endpoint returns
         self.codes = {}
@@ -49,7 +50,7 @@ class FakeIdP:
         @app.get("/.well-known/openid-configuration")
         def discovery():
             return jsonify(
-                issuer=self.url,
+                issuer=self.issuer or self.url,
                 authorization_endpoint=f"{self.url}/authorize",
                 token_endpoint=f"{self.url}/token",
                 userinfo_endpoint=f"{self.url}/userinfo",
@@ -88,7 +89,7 @@ class FakeIdP:
                 return jsonify(error="invalid_grant"), 400
             now = int(time.time())
             claims = {
-                "iss": self.url,
+                "iss": self.issuer or self.url,
                 "aud": CLIENT_ID,
                 "sub": "user-1",
                 "iat": now,

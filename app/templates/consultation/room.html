@@ -40,7 +40,7 @@
 <div class="consult-side">
   <section class="panel">
     <h2>Clinical note</h2>
-    <form method="post" action="{{ url_for('provider.save_note', appointment_id=appointment.id) }}" data-call-note>
+    <form method="post" action="{{ url_for('provider.save_note', appointment_id=appointment.id) }}" data-call-note data-unsaved>
       {{ note_form.csrf_token if note_form.csrf_token }}
       {{ field(note_form.body) }}
       <button>Save note</button>

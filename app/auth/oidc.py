@@ -45,8 +45,12 @@ def init_oidc(app):
     if missing:
         raise ValueError(f"AUTH_MODE=oidc also needs: {', '.join(missing)}")
 
+    # Authlib expects the issuer to match the discovery address. Oracle names one issuer
+    # for all its identity domains, so there it has to be given.
+    issuer = app.config.get("OIDC_ISSUER")
     OAuth(app).register(
         "provider",
+        **({"issuer": issuer} if issuer else {}),
         server_metadata_url=app.config["OIDC_DISCOVERY_URL"],
         client_id=app.config["OIDC_CLIENT_ID"],
         client_secret=app.config["OIDC_CLIENT_SECRET"],
@@ -71,14 +75,14 @@ def start():
     session["next"] = request.args.get("next")
     try:
         return provider().authorize_redirect(url_for("oidc.callback", _external=True))
-    except RequestException as error:
+    except (OAuthError, RequestException) as error:
         return sign_in_failed(error)
 
 
 @bp.get("/callback")
 def callback():
     try:
-        token = provider().authorize_access_token()
+        token = provider().authorize_access_token(claims_options=issuer_check())
         user = user_from_claims(read_claims(token))
         db.session.commit()
     except SignInRefused as refused:
@@ -94,6 +98,15 @@ def callback():
     if len(token["id_token"]) <= MAX_STORED_ID_TOKEN:
         session["id_token"] = token["id_token"]  # used again only to sign out
     return go_to_next_page(user, next_page)
+
+
+def issuer_check():
+    """Accept OIDC_ISSUER with or without its last slash, since Oracle writes it both ways."""
+    issuer = current_app.config.get("OIDC_ISSUER")
+    if not issuer:
+        return None  # Authlib then compares with the discovery document
+    bare = issuer.rstrip("/")
+    return {"iss": {"essential": True, "values": [bare, bare + "/"]}}
 
 
 def sign_in_failed(error):
@@ -167,5 +180,5 @@ def sign_out_url(id_token):
             id_token_hint=id_token,
             client_id=current_app.config["OIDC_CLIENT_ID"],
         )["url"]
-    except (RequestException, RuntimeError):
+    except (OAuthError, RequestException, RuntimeError):
         return None

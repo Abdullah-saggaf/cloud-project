@@ -66,7 +66,7 @@ def one_word(text):
 def namespace():
     command = ["oci", "os", "ns", "get", "--query", "data", "--raw-output"]
     try:
-        return subprocess.run(command, capture_output=True, text=True, check=True).stdout.strip()
+        return subprocess.check_output(command, universal_newlines=True).strip()
     except (OSError, subprocess.CalledProcessError):
         return ""
 
@@ -104,7 +104,8 @@ def main():
         lines.append(f"{name}={answers[name]}" if name in answers else line)
 
     # The file holds passwords, so only its owner may read it.
-    TARGET.unlink(missing_ok=True)
+    if TARGET.exists():
+        TARGET.unlink()
     with os.fdopen(os.open(TARGET, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w") as file:
         file.write("\n".join(lines) + "\n")
     print(f"\nSaved to {TARGET}. Next: bash deploy/oracle/vm.sh IP_ADDRESS setup")

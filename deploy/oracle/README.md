@@ -25,9 +25,9 @@ The app proves who it is to storage and AI with its own identity, so no key is s
 | `policies.txt` | What the app's servers may do, and nothing more |
 | `database.sql` | Creates the app's own database account, and shows live data for checking |
 | `get-certificate.sh` | Gets a free HTTPS certificate for a DuckDNS address |
-| `settings.env` | The app's settings for a virtual machine, to copy and fill in |
+| `settings.py`, `settings.env` | Asks for the app's settings for a virtual machine and saves them in Cloud Shell |
 | `create-vm.sh` | Creates a virtual machine, free or on trial credit, and tries for up to 40 minutes when Oracle has no room |
-| `vm.sh`, `vm/` | Sets up a virtual machine from Cloud Shell, and runs `init-db`, `seed`, `ai train`, `ai check` or `verify-provider` on it |
+| `vm.sh`, `vm/` | Sets up a virtual machine from Cloud Shell, tests its database, sign-in and storage (`check`), and runs `init-db`, `seed`, `ai train`, `ai check` or `verify-provider` on it |
 | `build-image.sh`, `container.py` | The same for container instances |
 
 ## Settings
@@ -45,6 +45,7 @@ The app proves who it is to storage and AI with its own identity, so no key is s
 | `OCI_STORAGE_BUCKET` | `mediconnect-files` |
 | `AUTH_MODE` | `oidc` |
 | `OIDC_DISCOVERY_URL` | `https://DOMAIN_URL/.well-known/openid-configuration` |
+| `OIDC_ISSUER` | `https://identity.oraclecloud.com/`, with the last slash. It is the same for every domain |
 | `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET` | From the confidential application |
 | `OIDC_SCOPES` | `openid profile email get_groups` |
 | `OIDC_ROLE_CLAIM` | `groups` |
@@ -62,4 +63,4 @@ The app proves who it is to storage and AI with its own identity, so no key is s
 - An Always Free account cannot make a NAT gateway, so its machines need public addresses to reach the sign-in service. Their network security group lets only the load balancer in.
 - The database settings are stored on the server: in a file only its administrator can read, or in the container instance's settings in the console. For real patients, move the secrets to Oracle Vault.
 - The certificate lasts 90 days and is renewed by hand.
-- Nothing here has run on a live Oracle account yet. The scripts were tested against stand-ins on a computer, and the app against a local Oracle Database.
+- Nothing here has run on a live Oracle account yet. Every command and page was rehearsed against stand-ins on a computer, and the app against a local Oracle Database.

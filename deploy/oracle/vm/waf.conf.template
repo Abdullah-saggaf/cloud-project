@@ -23,6 +23,14 @@ server {
     location / {
         proxy_pass http://127.0.0.1:8000;
     }
+    # The load balancer's health check may leave out headers that every browser sends,
+    # which the rule set refuses. The answer holds no data, so it needs no check.
+    location = /healthz {
+        modsecurity off;
+        access_log off;
+        proxy_set_header Host localhost;
+        proxy_pass http://127.0.0.1:8000;
+    }
     location /auth/ {
         limit_req zone=sign_in burst=15 nodelay;
         proxy_pass http://127.0.0.1:8000;

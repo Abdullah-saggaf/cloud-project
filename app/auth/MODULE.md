@@ -59,6 +59,7 @@ The first three `OIDC_` settings are required in `oidc` mode. The app refuses to
 - People are matched by `sub`, the provider's permanent id, never by email alone.
 - The role comes from the provider at every sign-in: healthcare provider if `OIDC_PROVIDER_VALUE` is in `OIDC_ROLE_CLAIM`, otherwise patient. Between sign-ins, the database holds the last value, for at most `AUTH_MAX_HOURS`. To end a doctor's access at once, remove them from the group, then run `flask --app app remove-provider EMAIL`.
 - An existing local account is linked only if the provider says the email is verified. Its password is then removed.
+- Signing out also ends the session at the provider, through a short page that sends the browser there. The ID token is kept in the session cookie for this, because Oracle asks for it before it sends the person back. If the token is too long for the cookie, the person is signed out but stays on the provider's page.
 - There is no registration form in this mode. The first sign-in creates the account.
 
 ## Connecting a real provider (not tried yet)

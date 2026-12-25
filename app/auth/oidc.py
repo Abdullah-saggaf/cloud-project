@@ -11,6 +11,8 @@ Entra. The steps (the "authorization code flow"):
    token's signature, issuer, audience, nonce and expiry.
 5. We find or create the matching user, set the role and start a session.
 """
+from base64 import urlsafe_b64decode, urlsafe_b64encode
+
 from authlib.integrations.flask_client import OAuth, OAuthError
 from flask import Blueprint, current_app, flash, redirect, request, session, url_for
 from flask_login import current_user
@@ -32,8 +34,9 @@ bp = Blueprint("oidc", __name__, url_prefix="/auth/oidc")
 
 REQUIRED_SETTINGS = ("OIDC_DISCOVERY_URL", "OIDC_CLIENT_ID", "OIDC_CLIENT_SECRET")
 
-# The session lives in a cookie, and browsers drop cookies over 4 KB.
-MAX_STORED_ID_TOKEN = 2000
+# The session lives in a cookie. Browsers drop cookies over 4 KB, and web servers in front
+# of the app often refuse an answer with more than 4 KB of headers in all.
+MAX_SESSION_COOKIE = 2600
 
 
 class SignInRefused(Exception):
@@ -95,9 +98,28 @@ def callback():
 
     next_page = session.get("next")
     start_session(user)
-    if len(token["id_token"]) <= MAX_STORED_ID_TOKEN:
-        session["id_token"] = token["id_token"]  # used again only to sign out
+    remember_id_token(token["id_token"])
     return go_to_next_page(user, next_page)
+
+
+def remember_id_token(id_token):
+    """Keep the ID token in the session, because Oracle asks for it at sign-out.
+
+    A token is two pieces of JSON and a signature, each written in base64. The JSON is
+    kept as plain text, which Flask can compress, so a long token takes far less room.
+    """
+    header, claims, signature = id_token.split(".")
+    session["id_token_parts"] = [urlsafe_b64decode(part + "==").decode() for part in (header, claims)]
+    session["id_token_parts"].append(signature)
+    cookie = current_app.session_interface.get_signing_serializer(current_app).dumps(dict(session))
+    if len(cookie) > MAX_SESSION_COOKIE or recall_id_token(session["id_token_parts"]) != id_token:
+        del session["id_token_parts"]  # sign_out_url() has a way without it
+
+
+def recall_id_token(kept):
+    header, claims, signature = kept
+    parts = [urlsafe_b64encode(part.encode()).decode().rstrip("=") for part in (header, claims)]
+    return ".".join([*parts, signature])
 
 
 def issuer_check():
@@ -172,13 +194,19 @@ def role_from_claims(claims):
     return PROVIDER if wanted in [str(name).lower() for name in names] else PATIENT
 
 
-def sign_out_url(id_token):
-    """The provider's own sign-out page, or None if it cannot be used."""
+def sign_out_url(kept_token):
+    """The provider's own sign-out page, or None if it cannot be used.
+
+    Oracle brings the person back here only if it gets the ID token. Without one it
+    refuses every other detail, so then the bare address is used. That signs the person
+    out too, but leaves them on the provider's page.
+    """
     try:
+        if not kept_token:
+            return provider().load_server_metadata().get("end_session_endpoint")
         return provider().create_logout_url(
             post_logout_redirect_uri=url_for("auth.login", _external=True),
-            id_token_hint=id_token,
-            client_id=current_app.config["OIDC_CLIENT_ID"],
+            id_token_hint=recall_id_token(kept_token),
         )["url"]
     except (OAuthError, RequestException, RuntimeError):
         return None

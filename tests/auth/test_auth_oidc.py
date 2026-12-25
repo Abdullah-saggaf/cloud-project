@@ -1,4 +1,7 @@
 """Cloud sign-in (AUTH_MODE=oidc) against the stand-in identity provider."""
+import html
+import re
+import secrets
 import time
 from urllib.parse import parse_qs, urlsplit
 
@@ -240,29 +243,59 @@ def test_callback_address_is_https_behind_the_cloud_proxy(client):
     assert query["redirect_uri"] == ["https://clinic.example/auth/oidc/callback"]
 
 
+def sign_out(client):
+    """Press Sign out, and go where the page sends the browser."""
+    page = post(client, "/auth/logout")
+    target = html.unescape(re.search(r'http-equiv="refresh" content="0; url=([^"]+)"', page.text)[1])
+    return page, requests.get(target, timeout=5)
+
+
 def test_sign_out_also_signs_out_of_the_identity_provider(client, idp):
     cloud_sign_in(client)
-    response = post(client, "/auth/logout")
+    page, answer = sign_out(client)
     assert not is_signed_in(client)
-
-    requests.get(response.location, timeout=5)
+    assert page.headers["Cache-Control"] == "no-store"  # its address holds the ID token
+    assert answer.status_code == 200
     [sent] = idp.logout_requests
     assert sent["post_logout_redirect_uri"] == "http://localhost/auth/login"
-    assert sent["id_token_hint"].count(".") == 2
-    assert sent["client_id"] == "mediconnect"
+    assert sent["id_token_hint"] == idp.id_token
+    assert "You are signed out." in client.get("/auth/login").text
 
 
-def test_large_id_token_does_not_overflow_the_session_cookie(client, idp):
-    idp.claims["groups"] = [f"group-{n:04}-{'x' * 20}" for n in range(200)]
+# About what Oracle puts in a token, which makes it longer than 2,000 characters.
+ORACLE_CLAIMS = {
+    f"user_{name}": f"https://idcs-0123456789abcdef.identity.example/{name}/{n * 7919:032x}"
+    for n, name in enumerate(["home", "tenant", "locale", "zone", "id", "app", "ca", "session", "domain", "display",
+                              "region", "guid", "mapping", "client", "resource"])
+}
+
+
+def test_a_token_as_long_as_oracles_is_kept_for_sign_out(client, idp):
+    idp.claims.update(ORACLE_CLAIMS)
     cloud_sign_in(client)
-    assert len(client.get_cookie("session").value) < 4000
+    assert len(idp.id_token) > 2000
+    page, answer = sign_out(client)
+    assert answer.status_code == 200
+    assert idp.logout_requests[0]["id_token_hint"] == idp.id_token
+    # The web server in front refuses an answer with more than 4 KB of headers.
+    assert len(str(page.headers)) < 2000
+
+
+def test_a_token_too_long_for_the_cookie_still_signs_out(client, idp):
+    idp.claims["groups"] = [secrets.token_hex(20) for _ in range(200)]
+    signed_in = cloud_sign_in(client)
+    assert len(str(signed_in.headers)) < 4000
     assert is_signed_in(client)
+    _, answer = sign_out(client)
+    assert answer.status_code == 200
+    assert idp.logout_requests == [{}]
+    assert not is_signed_in(client)
 
 
 def test_sign_out_works_when_the_identity_provider_is_down(client, idp):
     cloud_sign_in(client)
     idp.stop()
-    assert post(client, "/auth/logout").status_code == 302
+    assert post(client, "/auth/logout").status_code < 400
     assert not is_signed_in(client)
 
 

@@ -98,11 +98,12 @@ class FakeIdP:
                 **self.claims,
             }
             header = {"alg": "RS256", "kid": "test-key"}
+            self.id_token = jwt.encode(header, claims, self.signing_key)
             return jsonify(
                 access_token="fake-access-token",
                 token_type="Bearer",
                 expires_in=300,
-                id_token=jwt.encode(header, claims, self.signing_key),
+                id_token=self.id_token,
             )
 
         @app.get("/userinfo")
@@ -113,6 +114,9 @@ class FakeIdP:
 
         @app.get("/logout")
         def logout():
+            # As Oracle does: either no details at all, or the ID token with the return address.
+            if request.args and not request.args.get("id_token_hint"):
+                return "Invalid logout request.", 400
             self.logout_requests.append(request.args.to_dict())
             return "signed out"
 

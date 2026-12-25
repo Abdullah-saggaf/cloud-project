@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Signing out{% endblock %}
+{% block head %}<meta http-equiv="refresh" content="0; url={{ url }}">{% endblock %}
+{% block content %}
+<div class="notice">
+  {{ icon('lock') }}
+  <h1>Signing you out</h1>
+  <p>Your sign-in service is ending your session too. If nothing happens, use the button.</p>
+  <div class="actions"><a class="button" href="{{ url }}">Finish signing out</a></div>
+</div>
+{% endblock %}

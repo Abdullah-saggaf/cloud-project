@@ -4,6 +4,7 @@ from flask import (
     abort,
     current_app,
     flash,
+    make_response,
     redirect,
     render_template,
     request,
@@ -122,11 +123,17 @@ def registration_errors(form, password, confirm_password):
 
 @bp.post("/logout")
 def logout():
-    id_token = session.get("id_token")
+    kept_token = session.get("id_token_parts")
     session.clear()
     logout_user()
-    flash("You are signed out.", "success")
     # In cloud mode, also end the session at the identity provider. Otherwise
     # the next person at this computer could sign in without a password.
-    cloud_url = sign_out_url(id_token) if cloud_mode() else None
-    return redirect(cloud_url or url_for("auth.login"))
+    cloud_url = sign_out_url(kept_token) if cloud_mode() else None
+    if cloud_url:
+        # The address holds the ID token, which can be too long for a redirect header.
+        response = make_response(render_template("auth/signing_out.html", url=cloud_url))
+        response.headers["Cache-Control"] = "no-store"
+    else:
+        response = redirect(url_for("auth.login"))
+    flash("You are signed out.", "success")  # last, so that the sign-in page shows it
+    return response

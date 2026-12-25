@@ -57,10 +57,22 @@ The app proves who it is to storage and AI with its own identity, so no key is s
 
 `APP_ENV=production` and `PORT=8000` are already in the image. `OCI_AUTH` is `instance_principal` on a virtual machine. On a container instance it can stay empty.
 
+## HTTPS on the load balancer
+
+- The default cipher suite did not fit a listener limited to TLS 1.2 and 1.3. `oci-fips-tls-12-13-ssl-cipher-suite-v3` works.
+- The console's form for a listener may show no field for rule sets. This adds the listener that sends HTTP to HTTPS, once a rule set named `to_https` holds the redirect:
+
+```
+LB=LOAD_BALANCER_OCID
+oci lb backend-set list --load-balancer-id "$LB" --query 'data[].name'
+oci lb listener create --load-balancer-id "$LB" --name http --protocol HTTP --port 80 \
+  --default-backend-set-name BACKEND_SET --rule-set-names '["to_https"]' --wait-for-state SUCCEEDED
+```
+
 ## Known limits
 
 - Neither way adds servers by itself when traffic rises. For automatic scaling, the same image can run on Oracle's Kubernetes service.
 - An Always Free account cannot make a NAT gateway, so its machines need public addresses to reach the sign-in service. Their network security group lets only the load balancer in.
 - The database settings are stored on the server: in a file only its administrator can read, or in the container instance's settings in the console. For real patients, move the secrets to Oracle Vault.
 - The certificate lasts 90 days and is renewed by hand.
-- Nothing here has run on a live Oracle account yet. Every command and page was rehearsed against stand-ins on a computer, and the app against a local Oracle Database.
+- The virtual machine way runs on a live Oracle account since 25 December 2026, with trial credit for the machines. The container instance way has only been tested against stand-ins on a computer.

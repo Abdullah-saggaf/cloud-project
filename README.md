@@ -6,7 +6,7 @@ Every person in the sample data is made up.
 
 [![The launch video: a patient books a free time, sees the doctor by video and reads the notes afterwards](docs/launch-video.gif)](docs/launch-video.mp4)
 
-[Watch the launch video with sound](docs/launch-video.mp4) (33 seconds). The people in it are drawn. Music: Happy Beats & Business Moves Vol. 1 by [Sascha Ende](https://ende.app/en/song/12866-happy-beats-business-moves-vol-1), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), shortened. Sound effects: Pixabay. Made with [HyperFrames](https://github.com/heygen-com/hyperframes).
+[Watch the launch video with sound](docs/launch-video.mp4) (34 seconds). The people in it are drawn, and the voice is computer-generated with [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M). Music: Happy Beats & Business Moves Vol. 1 by [Sascha Ende](https://ende.app/en/song/12866-happy-beats-business-moves-vol-1), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), shortened. Sound effects: Pixabay. Made with [HyperFrames](https://github.com/heygen-com/hyperframes).
 
 ## Run it on your computer
 

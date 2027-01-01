@@ -2,6 +2,7 @@
 instance/
 **/__pycache__
 tests/
+docs/
 skills/
 .venv/
 *.md
